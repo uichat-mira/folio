@@ -1,11 +1,14 @@
 import { marked } from "marked";
 import hljs from "highlight.js/lib/common";
 import { slugify } from "./content";
+import { normalizeBasePath } from "./config";
 import { createHeadingIdAllocator } from "./heading-ids";
 
 export type FolioMarkdownRenderOptions = {
   removeH1?: boolean;
   headingAnchors?: boolean;
+  /** Prefix site-root Markdown links when the site is hosted under a path. */
+  linkBasePath?: string;
 };
 
 const calloutLabels: Record<string, string> = {
@@ -165,6 +168,19 @@ export function renderFolioMarkdown(
   const prepared = restoreFencedCode(blockSource);
 
   const renderer = new marked.Renderer();
+  const linkBase = normalizeBasePath(options.linkBasePath).slice(0, -1);
+  if (linkBase) {
+    const renderLink = renderer.link.bind(renderer);
+    renderer.link = (token) => {
+      const { href } = token;
+      const pathname = href.split(/[?#]/, 1)[0];
+      if (
+        !href.startsWith("/") || href.startsWith("//") || href.startsWith("/\\") ||
+        pathname === linkBase || pathname.startsWith(linkBase + "/")
+      ) return renderLink(token);
+      return renderLink({ ...token, href: linkBase + href });
+    };
+  }
   // Tables keep their semantics but scroll inside the reading column: their
   // min-content width comes from unbreakable inline code, so without a scroll
   // container a wide table expands the whole document on narrow screens.

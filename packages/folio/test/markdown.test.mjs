@@ -207,3 +207,26 @@ test("renderer reserves explicit IDs on case-insensitive HTML heading tags", () 
   assert.match(html, /<h2 id="caps">Explicit caps<\/h2>/);
   assert.match(html, /<h2 id="caps-2">Caps/);
 });
+
+test("Markdown site-root links follow the deployment base without changing query or hash", () => {
+  const source = [
+    "[home](/)", "[guide](/guide/current?from=doc#next)", "[slash](/guide/current/)",
+    "[already mounted](/folio/guide/current)", "[similar prefix](/folio-topic)",
+    "[absolute](https://example.com/guide/current)", "[external](//example.com/guide/current)",
+    "[relative](./current)", "[anchor](#next)", "[query](?from=doc)",
+    "[reference][Current]", "", "[Current]: /guide/current",
+    "", "::: note Read the [callout guide](/guide/current). :::",
+  ].join("\n");
+  const links = (options) => [...renderFolioMarkdown(source, options).matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+  const root = ["/", "/guide/current?from=doc#next", "/guide/current/",
+    "/folio/guide/current", "/folio-topic", "https://example.com/guide/current",
+    "//example.com/guide/current", "./current", "#next", "?from=doc",
+    "/guide/current", "/guide/current"];
+  assert.deepEqual(links(), root);
+  assert.deepEqual(links({ linkBasePath: "/" }), root);
+  assert.deepEqual(links({ linkBasePath: "/folio/" }), [
+    "/folio/", "/folio/guide/current?from=doc#next", "/folio/guide/current/",
+    "/folio/guide/current", "/folio/folio-topic", ...root.slice(5, 10),
+    "/folio/guide/current", "/folio/guide/current",
+  ]);
+});

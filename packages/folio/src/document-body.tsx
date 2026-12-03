@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
+import { useHref, useInRouterContext } from "react-router-dom";
 import { FolioMarkdown } from "./markdown-react";
 import { FolioDocMeta } from "./ui/doc-meta";
 import type { FolioDoc } from "./types";
+
+function RoutedDocumentMarkdown({ source }: { source: string }) {
+  const linkBasePath = useHref("/");
+  return <FolioMarkdown source={source} options={{ removeH1: true, linkBasePath }} />;
+}
 
 /**
  * Shared reading content; outer shells own navigation and footers.
@@ -14,12 +20,15 @@ export function FolioDocumentBody({
   doc: FolioDoc;
   children?: ReactNode;
 }) {
+  const inRouter = useInRouterContext();
   return (
     <>
       <h1>{doc.title}</h1>
       {doc.description ? <p className="folio-lede">{doc.description}</p> : null}
       <FolioDocMeta doc={doc} />
-      {children ?? <FolioMarkdown source={doc.body} options={{ removeH1: true }} />}
+      {children ?? (inRouter
+        ? <RoutedDocumentMarkdown source={doc.body} />
+        : <FolioMarkdown source={doc.body} options={{ removeH1: true }} />)}
     </>
   );
 }
