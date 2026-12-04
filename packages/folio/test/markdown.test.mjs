@@ -207,3 +207,56 @@ test("renderer reserves explicit IDs on case-insensitive HTML heading tags", () 
   assert.match(html, /<h2 id="caps">Explicit caps<\/h2>/);
   assert.match(html, /<h2 id="caps-2">Caps/);
 });
+
+test("Markdown site-root links follow the deployment base without changing query or hash", () => {
+  const source = [
+    "[home](/)", "[guide](/guide/current?from=doc#next)", "[slash](/guide/current/)",
+    "[already mounted](/folio/guide/current)", "[similar prefix](/folio-topic)",
+    "[absolute](https://example.com/guide/current)", "[external](//example.com/guide/current)",
+    "[relative](./current)", "[anchor](#next)", "[query](?from=doc)",
+    "[reference][Current]", "", "[Current]: /guide/current",
+    "", "::: note Read the [callout guide](/guide/current). :::",
+  ].join("\n");
+  const links = (options) => [...renderFolioMarkdown(source, options).matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+  const root = ["/", "/guide/current?from=doc#next", "/guide/current/",
+    "/folio/guide/current", "/folio-topic", "https://example.com/guide/current",
+    "//example.com/guide/current", "./current", "#next", "?from=doc",
+    "/guide/current", "/guide/current"];
+  assert.deepEqual(links(), root);
+  assert.deepEqual(links({ contentBasePath: "/" }), root);
+  assert.deepEqual(links({ contentBasePath: "/folio/" }), [
+    "/folio/", "/folio/guide/current?from=doc#next", "/folio/guide/current/",
+    "/folio/guide/current", "/folio/folio-topic", ...root.slice(5, 10),
+    "/folio/guide/current", "/folio/guide/current",
+  ]);
+});
+
+test("content base covers Markdown images and only the supported authored HTML URLs", () => {
+  const markup = [
+    '![diagram](/images/diagram.svg?size=2#overview)',
+    '![external](//cdn.example.test/a.svg) ![relative](../a.svg) ![already](/repo/a.svg)',
+    '',
+    '<a href="/guide?source=1&amp;from=2#section"><img data-src="/keep.svg" src=/diagram.svg alt="frame > image"></a>',
+    '',
+    '::: html',
+    '<iframe title="source > preview" sandbox="allow-scripts" src=\'/demo/index.html#step\'></iframe>',
+    '<!-- <img src="/comment.svg"> -->',
+    '<script type="application/json">{"sample":"<img src=\'/text.svg\'>"}</script>',
+    '<video src="/untouched.webm"></video>',
+    ':::',
+  ].join("\n");
+  const html = renderFolioMarkdown(markup, { contentBasePath: "/repo/" });
+  assert.match(html, /src="\/repo\/images\/diagram\.svg\?size=2#overview"/);
+  assert.match(html, /src="\/\/cdn\.example\.test\/a\.svg"/);
+  assert.match(html, /src="\.\.\/a\.svg"/);
+  assert.match(html, /src="\/repo\/a\.svg"/);
+  assert.doesNotMatch(html, /\/repo\/repo\//);
+  assert.ok(html.includes('<a href="/repo/guide?source=1&amp;from=2#section"><img data-src="/keep.svg" src=/repo/diagram.svg alt="frame > image"></a>'));
+  assert.ok(html.includes('<iframe title="source > preview" sandbox="allow-scripts" src=\'/repo/demo/index.html#step\'></iframe>'));
+  for (const untouched of [
+    '<!-- <img src="/comment.svg"> -->',
+    '<script type="application/json">{"sample":"<img src=\'/text.svg\'>"}</script>',
+    '<video src="/untouched.webm"></video>',
+  ]) assert.ok(html.includes(untouched), untouched);
+  assert.equal(renderFolioMarkdown(markup, { contentBasePath: "/" }), renderFolioMarkdown(markup));
+});

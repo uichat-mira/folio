@@ -161,3 +161,35 @@ test("public navigation selection follows the provided current route", () => {
   assert.match(html, /<a class="active" aria-current="page" href="\/reference\/next"/);
   assert.doesNotMatch(html, /<a class="active" aria-current="page" href="\/reference\/vite"/);
 });
+
+test("root-relative content URLs follow the same router and static build base", () => {
+  const doc = { ...docs[0], body: [
+    "[另一篇](/reference/next?from=reader#examples)",
+    "![图示](/images/reader.svg)",
+    '::: html\n<iframe title="示例" src="/examples/demo.html#step"></iframe>\n:::',
+  ].join("\n\n") };
+  const mounted = "/folio/reference/next?from=reader#examples";
+  const rendered = renderToStaticMarkup(createElement(
+    MemoryRouter, { basename: "/folio", initialEntries: ["/folio/reference/vite"] },
+    createElement(FolioDocsShell, { doc, docs: [doc, docs[1]] }),
+  ));
+  function assertPaths(html) {
+    assert.ok(html.includes(`href="${mounted}">另一篇</a>`));
+    assert.ok(html.includes('src="/folio/images/reader.svg"'));
+    assert.ok(html.includes('src="/folio/examples/demo.html#step"'));
+  }
+  assertPaths(rendered);
+  const dir = mkdtempSync(resolve(tmpdir(), "folio-md-base-"));
+  try {
+    writeFileSync(resolve(dir, "index.html"),
+      '<!doctype html><html><head><title>Folio</title></head><body><div id="root"></div></body></html>');
+    writeFolioStaticSite({
+      config: { title: "Folio", description: "Test", siteUrl: "https://example.com" },
+      docs: [doc, docs[1]], roots: [], base: "/folio/", outDir: dir,
+    });
+    const html = readFileSync(resolve(dir, "reference/vite/index.html"), "utf8");
+    assertPaths(html);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
