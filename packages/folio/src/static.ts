@@ -525,7 +525,7 @@ export function renderFolioStaticDocumentBody(
 function renderStaticDocShell(
   context: FolioStaticBuildContext,
   doc: FolioDoc,
-  markdownHtml = renderFolioMarkdown(doc.body, { removeH1: true, linkBasePath: context.base }),
+  markdownHtml = renderFolioMarkdown(doc.body, { removeH1: true, contentBasePath: context.base }),
 ): string {
   return `<div class="folio-docs-runtime folio-docs-runtime--static">${renderStaticMobileDocs(context, doc)}<div class="folio-docs-shell">${renderFolioStaticTreeNav(context, doc)}<main class="folio-doc-main">${renderFolioStaticDocumentBody(doc, markdownHtml)}${renderFolioStaticPageNav(context, doc)}</main>${renderStaticToc(doc)}</div></div>`;
 }
@@ -984,7 +984,7 @@ function renderStaticArticle(
   const article = '<main class="folio-doc-page' +
     (doc.headings.length ? ' folio-article-main' : '') + '">' +
     renderStaticArticleTags(doc, archive) +
-    renderFolioStaticDocumentBody(doc, renderFolioMarkdown(doc.body, { removeH1: true, linkBasePath: context.base })) + '</main>';
+    renderFolioStaticDocumentBody(doc, renderFolioMarkdown(doc.body, { removeH1: true, contentBasePath: context.base })) + '</main>';
   const toc = renderStaticToc(doc);
   if (!toc) return article;
   return '<div class="folio-article-layout">' +
@@ -1026,7 +1026,7 @@ function defaultRoutes(context: FolioStaticBuildContext): FolioStaticRoute[] {
           ? renderStaticDocShell(context, doc)
           : doc.type === "article"
             ? renderStaticArticle(context, doc, archive)
-            : `<main class="folio-prerender"><h1>${folioEscapeHtml(doc.title)}</h1><p>${folioEscapeHtml(doc.description)}</p><article class="folio-markdown">${renderFolioMarkdown(doc.body, { removeH1: true, linkBasePath: context.base })}</article></main>`,
+            : `<main class="folio-prerender"><h1>${folioEscapeHtml(doc.title)}</h1><p>${folioEscapeHtml(doc.description)}</p><article class="folio-markdown">${renderFolioMarkdown(doc.body, { removeH1: true, contentBasePath: context.base })}</article></main>`,
       type: doc.type === "article" ? "article" : "website",
       image: doc.cover,
       doc,

@@ -5,8 +5,8 @@ import { FolioDocMeta } from "./ui/doc-meta";
 import type { FolioDoc } from "./types";
 
 function RoutedDocumentMarkdown({ source }: { source: string }) {
-  const linkBasePath = useHref("/");
-  return <FolioMarkdown source={source} options={{ removeH1: true, linkBasePath }} />;
+  const contentBasePath = useHref("/");
+  return <FolioMarkdown source={source} options={{ removeH1: true, contentBasePath }} />;
 }
 
 /**

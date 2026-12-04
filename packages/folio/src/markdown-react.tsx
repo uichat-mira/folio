@@ -26,7 +26,7 @@ export function FolioMarkdown({
   const containerRef = useRef<HTMLElement>(null);
   const html = useMemo(
     () => renderFolioMarkdown(source, options),
-    [source, options?.headingAnchors, options?.removeH1, options?.linkBasePath],
+    [source, options?.headingAnchors, options?.removeH1, options?.contentBasePath],
   );
 
   useEffect(() => {

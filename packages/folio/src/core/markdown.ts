@@ -2,13 +2,14 @@ import { marked } from "marked";
 import hljs from "highlight.js/lib/common";
 import { slugify } from "./content";
 import { normalizeBasePath } from "./config";
+import { rebaseFolioContentHtml } from "./markdown-urls";
 import { createHeadingIdAllocator } from "./heading-ids";
 
 export type FolioMarkdownRenderOptions = {
   removeH1?: boolean;
   headingAnchors?: boolean;
-  /** Prefix site-root Markdown links when the site is hosted under a path. */
-  linkBasePath?: string;
+  /** Prefix site-root links, images and supported iframe URLs for path-based hosting. */
+  contentBasePath?: string;
 };
 
 const calloutLabels: Record<string, string> = {
@@ -168,19 +169,6 @@ export function renderFolioMarkdown(
   const prepared = restoreFencedCode(blockSource);
 
   const renderer = new marked.Renderer();
-  const linkBase = normalizeBasePath(options.linkBasePath).slice(0, -1);
-  if (linkBase) {
-    const renderLink = renderer.link.bind(renderer);
-    renderer.link = (token) => {
-      const { href } = token;
-      const pathname = href.split(/[?#]/, 1)[0];
-      if (
-        !href.startsWith("/") || href.startsWith("//") || href.startsWith("/\\") ||
-        pathname === linkBase || pathname.startsWith(linkBase + "/")
-      ) return renderLink(token);
-      return renderLink({ ...token, href: linkBase + href });
-    };
-  }
   // Tables keep their semantics but scroll inside the reading column: their
   // min-content width comes from unbreakable inline code, so without a scroll
   // container a wide table expands the whole document on narrow screens.
@@ -234,7 +222,7 @@ export function renderFolioMarkdown(
     const placeholder = "FOLIO_HTML_BLOCK_" + index;
     html = html.replace(
       new RegExp("<p>" + placeholder + "<\\/p>|" + placeholder, "g"),
-      restoreFencedCode(block),
+      () => restoreFencedCode(block),
     );
   });
 
@@ -256,6 +244,7 @@ export function renderFolioMarkdown(
     );
   });
 
+  html = rebaseFolioContentHtml(html, normalizeBasePath(options.contentBasePath).slice(0, -1));
   if (options.headingAnchors === false) return html;
 
   const explicitIds = Array.from(html.matchAll(/<h[2-4]\b([^>]*)>/gi))

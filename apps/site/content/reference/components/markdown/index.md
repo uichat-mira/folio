@@ -13,7 +13,7 @@ tags: [Markdown, React, Rendering, Security]
 
 ## 版本与发布状态
 
-`FolioMarkdown` 与 `FolioMarkdownRenderOptions` 已包含在 npm 发布版 `0.1.1`（Git tag `folio-v0.1.1`）中；当前 `dev` 把实现文件从 `src/markdown.ts` 移到 `src/core/markdown.ts`，但渲染逻辑与公开 Props 一致。本页内容已审校，`status: published` 表示文档成熟；该组件已随 npm 0.1.1 发布。本页适用于 `0.1.1` 及当前 `dev`。
+`FolioMarkdown` 与 `FolioMarkdownRenderOptions` 已包含在 npm 发布版 `0.1.1`（Git tag `folio-v0.1.1`）中；当前 `dev` 把实现文件从 `src/markdown.ts` 移到 `src/core/markdown.ts`，并继续保持已发布参数的兼容性。本页内容已审校，`status: published` 表示文档成熟；该组件已随 npm 0.1.1 发布。下文的 `contentBasePath` 是开发版能力，尚未包含在 0.2.0 中。
 
 ## 导入与最小用法
 
@@ -37,12 +37,14 @@ type FolioMarkdownProps = {
 type FolioMarkdownRenderOptions = {
   removeH1?: boolean; // 默认 false
   headingAnchors?: boolean; // 默认 true
+  contentBasePath?: string; // 开发版；默认根路径
 };
 ~~~
 
 - `source` 必填；内容变化时重新渲染。
 - `options.removeH1` 为真时移除正文中的 ATX 一级标题（`# ` 行），代码块内的 `#` 不受影响；阅读布局通常用它避免与页面标题重复。
 - `options.headingAnchors` 为 `false` 时，不生成 h2–h4 的 `id` 与 `#` 锚点链接；默认为 `true`。如果同时使用 [FolioToc](/reference/components/toc)，应保持开启，否则目录链接没有目标。
+- `options.contentBasePath` 用于部署到子路径的站点。它给正文中根相对的链接、图片和 iframe 加站点前缀；不改变绝对地址、相对地址、纯锚点或已带前缀的地址。Folio 自带读者会从路由和静态构建取此值；自定义读者应传入自己的部署基路径。
 - `className` 替换默认的 `folio-markdown`；传入其他 HTML 属性（`id`、`lang`、`dir`、`style`、事件处理器等）会应用到根 `<article>`。`children` 与 `dangerouslySetInnerHTML` 被类型排除。
 
 ## 渲染行为
@@ -52,7 +54,7 @@ type FolioMarkdownRenderOptions = {
 - 支持 `::: tip / info / note / warning / danger` Callout，正文继续按 Markdown 解析，标题使用固定中文标签。
 - h2–h4 在默认设置下生成稳定、去重的锚点；显式 HTML 标题的 `id` 会被保留并优先占位，后续自动生成的重复 id 会加后缀。h1、h5、h6 不参与目录锚点。
 - 标题锚点链接是 `<a class="md-anchor" href="#id" aria-label="链接到 …">#</a>`，属于正文内的普通 hash 链接。
-- `::: html` 块与 Markdown 中的原始 HTML 会原样插入输出，详见下面的安全边界。
+- `::: html` 块与 Markdown 中的原始 HTML 会保留原始标记；启用子路径时，仅改写支持的 URL 属性（`a[href]`、`img[src]`、`iframe[src]`）。这不处理 `srcset`、CSS 或脚本，也不是清理器。详见下面的安全边界。
 
 ## 无障碍与移动端
 
