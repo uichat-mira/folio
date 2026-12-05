@@ -4,7 +4,7 @@ Folio is a Git-native documentation, publishing, and project portal runtime for 
 
 It keeps Markdown, navigation, routing, SEO, and static deployment inside a stable package contract while allowing every consumer to keep its own UI, branding, and product-specific behavior.
 
-## 0.2.x consumer contract
+## Consumer contract
 
 Markdown rendering is trusted-content-only: raw HTML, `::: html`, and Callout bodies are preserved without sanitization. `styles.css` is a whole-site stylesheet, not an isolated embed stylesheet. The default static document shell works without JavaScript, while custom static route bodies are site-owned.
 
@@ -12,7 +12,7 @@ The canonical boundary list, trusted Markdown example, stylesheet caveats, stati
 
 ## Install
 
-Folio `0.2.0` is the current public release, published from the reviewed `prod` lineage through [GitHub Release `folio-v0.2.0`](https://github.com/uichat-mira/folio/releases/tag/folio-v0.2.0) and npm Trusted Publishing / OIDC. It promotes the post-0.1.1 source line into a supported package contract. Install the latest Folio with:
+Folio `0.3.0` adds a composable article reader and a full-width mobile article outline bar. See the [release notes](https://github.com/uichat-mira/folio/releases/tag/folio-v0.3.0). Install the latest Folio with:
 
 ```bash
 npm install @uichat-mira/folio

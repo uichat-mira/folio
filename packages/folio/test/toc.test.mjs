@@ -7,10 +7,11 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   FolioToc,
+  FolioArticleReader,
   buildFolioOutlineTree,
   extractHeadings,
 } from "../dist/index.js";
-import { writeFolioStaticSite } from "../dist/vite.js";
+import { writeFolioStaticSite, renderFolioStaticArticleReader } from "../dist/vite.js";
 
 const headings = [
   {depth:2,text:"开篇",id:"intro"},
@@ -97,5 +98,47 @@ test("article static TOC and mobile native disclosure use exact markdown heading
     assert.match(long,/href="https:\/\/example.test\/moyu\/blogs\/long\/"/);
   } finally {
     rmSync(outDir,{recursive:true,force:true});
+  }
+});
+
+test("public article reader preserves site metadata and footer separately in both renderers", () => {
+  const article = { ...doc("/blogs/long", "article"), data: { author: "Default Writer" } };
+  const h = React.createElement;
+  const options = {
+    beforeTitle: h("span", { className: "fixture-tag" }, "Tag"),
+    metadata: h("span", { className: "fixture-authors" }, "Tomz & Mira"),
+    footer: h("footer", {}, "Site authors and pagination"),
+    mobileTocTitle: "手机大纲",
+    desktopTocTitle: "桌面大纲",
+  };
+  const react = renderToStaticMarkup(h(FolioArticleReader, { doc: article, ...options }));
+  const staticHtml = renderFolioStaticArticleReader(article, {
+    beforeTitleHtml: '<span class="fixture-tag">Tag</span>',
+    metadataHtml: '<span class="fixture-authors">Tomz &amp; Mira</span>',
+    footerHtml: '<footer>Site authors and pagination</footer>',
+    mobileTocTitle: "手机大纲",
+    desktopTocTitle: "桌面大纲",
+  });
+  for (const html of [react, staticHtml]) {
+    assert.match(html, /aria-label="手机大纲"/);
+    assert.match(html, /aria-label="桌面大纲"/);
+    assert.match(html, /<summary>本页目录<\/summary>/);
+    assert.match(html, /fixture-tag.*<h1>一篇长文<\/h1>.*fixture-authors.*Tomz &amp; Mira/);
+    assert.match(html, /<footer>Site authors and pagination<\/footer>/);
+    assert.doesNotMatch(html, /Default Writer/);
+    for (const heading of article.headings) {
+      assert.ok(html.includes('href="#' + heading.id + '"'));
+      assert.ok(html.includes('id="' + heading.id + '"'));
+    }
+  }
+  const short = { ...article, headings: [], body: "No heading here." };
+  for (const html of [
+    renderToStaticMarkup(h(FolioArticleReader, { doc: short }, h("p", {}, "替代正文"))),
+    renderFolioStaticArticleReader(short, { markdownHtml: "<p>替代正文</p>" }),
+  ]) {
+    assert.match(html, /<main class="folio-doc-page">/);
+    assert.doesNotMatch(html, /folio-article-layout|folio-article-mobile-toc|No heading here/);
+    assert.match(html, /Default Writer/);
+    assert.match(html, /替代正文/);
   }
 });
