@@ -421,7 +421,12 @@ consumer use, and `pageNeighbors` can override the default in `FolioDocsShell`.
 Static document and project builds follow the identical neighbor resolver and
 emit base-aware links. Custom static document renderers can import
 `renderFolioStaticPageNav(context, doc)` from `@uichat-mira/folio/vite`
-rather than hand-implementing their own pagination.
+rather than hand-implementing their own pagination. Custom article readers
+can supply their own order without reimplementing the markup:
+`renderFolioStaticPageNav(context, doc, { pageNeighbors: { previous, next }, ariaLabel: "博客文章分页" })`.
+Each neighbor needs only a site-relative `path` and a `title`; Folio adds the
+deployment base and escapes text. Passing `pageNeighbors: {}` disables automatic
+pagination, while omitting it preserves the existing document ordering.
 
 ## Path-derived project hierarchy
 
