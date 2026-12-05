@@ -6,7 +6,7 @@ It turns structured Markdown in a repository into a stable content model, Vite i
 
 ## Install
 
-Folio `0.2.0` is the current public release on the npm Registry. Install the published package:
+Folio `0.3.0` adds a composable article reader and a full-width mobile article outline bar. Install the current package from the npm Registry:
 
 ```bash
 npm install @uichat-mira/folio
@@ -40,7 +40,7 @@ Do not confuse source verification with publication.
 
 ## Consumer contract
 
-The 0.2.x consumer boundaries are defined once in [docs/consumer-contract.md](docs/consumer-contract.md):
+The consumer boundaries are defined once in [docs/consumer-contract.md](docs/consumer-contract.md):
 
 - Markdown rendering is trusted-content-only. Raw HTML, `::: html` blocks, and Callout bodies are preserved without sanitization, so unreviewed submissions, scraped pages, and external PR previews must not be rendered.
 - `@uichat-mira/folio/styles.css` is a whole-site default stylesheet. It is not an isolated embed stylesheet, and importing it into an existing branded page affects that page globally.
