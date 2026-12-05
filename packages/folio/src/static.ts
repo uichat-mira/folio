@@ -515,10 +515,11 @@ export function renderFolioStaticPageNav(
 export function renderFolioStaticDocumentBody(
   doc: FolioDoc,
   markdownHtml = renderFolioMarkdown(doc.body, { removeH1: true }),
+  metadataHtml = renderFolioStaticDocMeta(doc),
 ): string {
   return '<h1>' + folioEscapeHtml(doc.title) + '</h1>' +
     (doc.description ? '<p class="folio-lede">' + folioEscapeHtml(doc.description) + '</p>' : '') +
-    renderFolioStaticDocMeta(doc) +
+    metadataHtml +
     '<article class="folio-markdown">' + markdownHtml + '</article>';
 }
 
@@ -976,19 +977,34 @@ export function renderFolioStaticHome(context: FolioStaticBuildContext): string 
     : renderPortalStaticHome(context, model);
 }
 
-function renderStaticArticle(
+export type FolioStaticArticleReaderOptions = {
+  /** Rendered, trusted content from the consuming site. */
+  beforeTitleHtml?: string;
+  metadataHtml?: string;
+  markdownHtml?: string;
+  footerHtml?: string;
+  mobileTocTitle?: string;
+  desktopTocTitle?: string;
+};
+
+/** Static counterpart of FolioArticleReader; custom HTML is not sanitized. */
+export function renderFolioStaticArticleReader(
   doc: FolioDoc,
-  archive: FolioStaticArchiveModel,
+  options: FolioStaticArticleReaderOptions = {},
 ): string {
+  const hasOutline = doc.headings.length > 0;
   const article = '<main class="folio-doc-page' +
-    (doc.headings.length ? ' folio-article-main' : '') + '">' +
-    renderStaticArticleTags(doc, archive) +
-    renderFolioStaticDocumentBody(doc) + '</main>';
-  const toc = renderStaticToc(doc);
-  if (!toc) return article;
+    (hasOutline ? ' folio-article-main' : '') + '">' +
+    (options.beforeTitleHtml ?? '') +
+    renderFolioStaticDocumentBody(doc, options.markdownHtml, options.metadataHtml) +
+    (options.footerHtml ?? '') + '</main>';
+  if (!hasOutline) return article;
   return '<div class="folio-article-layout">' +
     '<details class="folio-article-mobile-toc"><summary>本页目录</summary>' +
-    toc + '</details>' + article + toc + '</div>';
+    renderFolioStaticToc(doc.headings, { title: options.mobileTocTitle }) +
+    '</details>' + article +
+    renderFolioStaticToc(doc.headings, { title: options.desktopTocTitle }) +
+    '</div>';
 }
 
 function defaultRoutes(context: FolioStaticBuildContext): FolioStaticRoute[] {
@@ -1024,7 +1040,7 @@ function defaultRoutes(context: FolioStaticBuildContext): FolioStaticRoute[] {
         doc.type === "doc"
           ? renderStaticDocShell(context, doc)
           : doc.type === "article"
-            ? renderStaticArticle(doc, archive)
+            ? renderFolioStaticArticleReader(doc, { beforeTitleHtml: renderStaticArticleTags(doc, archive) })
             : `<main class="folio-prerender"><h1>${folioEscapeHtml(doc.title)}</h1><p>${folioEscapeHtml(doc.description)}</p><article class="folio-markdown">${renderFolioMarkdown(doc.body, { removeH1: true })}</article></main>`,
       type: doc.type === "article" ? "article" : "website",
       image: doc.cover,

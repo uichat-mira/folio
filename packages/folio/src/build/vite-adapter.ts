@@ -145,6 +145,7 @@ export function folio(options: FolioPluginOptions): Plugin {
 }
 
 export type {
+  FolioStaticArticleReaderOptions,
   FolioStaticBuildContext,
   FolioStaticBuildOptions,
   FolioStaticHomeOverride,
@@ -161,6 +162,7 @@ export {
   renderFolioStaticPageNav,
   renderFolioStaticDocMeta,
   renderFolioStaticDocumentBody,
+  renderFolioStaticArticleReader,
   renderFolioStaticTreeNav,
   renderFolioStaticToc,
   renderFolioStaticHtml,
