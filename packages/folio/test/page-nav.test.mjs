@@ -208,3 +208,37 @@ test("an explicit pageNeighbors override remains authoritative",()=>{
   const pager=html.split('<nav class="folio-page-nav"')[1]?.split("</nav>")[0]??"";
   assert.match(pager,/href="\/guide\/elsewhere"/);
 });
+
+test("static consumers can render explicit article neighbors at either deployment base", () => {
+  const article = fixture("/blogs/current", "Current", "article", 2);
+  const previous = { path: "/blogs/earlier/", title: "Tomz & Mira" };
+  const next = { path: "/blogs/later", title: "<Next>" };
+  const ariaLabel = '文章分页 "Mira"';
+
+  for (const base of ["/", "/folio/"]) {
+    const prefix = base === "/" ? "" : "/folio";
+    const context = { docs: [article], roots: [], base, config: { title: "Folio" } };
+    assert.equal(renderFolioStaticPageNav(context, article), "");
+    const html = renderFolioStaticPageNav(context, article, { pageNeighbors: { previous, next }, ariaLabel });
+    assert.equal(html,
+      '<nav class="folio-page-nav" aria-label="文章分页 &quot;Mira&quot;">' +
+      '<a class="folio-page-nav__previous" href="' + prefix + '/blogs/earlier/"><span>上一篇</span><strong>Tomz &amp; Mira</strong></a>' +
+      '<a class="folio-page-nav__next" href="' + prefix + '/blogs/later/"><span>下一篇</span><strong>&lt;Next&gt;</strong></a></nav>',
+    );
+
+    const first = renderFolioStaticPageNav(context, article, { pageNeighbors: { next } });
+    assert.match(first, /<span><\/span><a class="folio-page-nav__next"/);
+    assert.doesNotMatch(first, /folio-page-nav__previous/);
+    const last = renderFolioStaticPageNav(context, article, { pageNeighbors: { previous } });
+    assert.match(last, /<\/a><span><\/span><\/nav>$/);
+    assert.doesNotMatch(last, /folio-page-nav__next/);
+  }
+});
+
+test("an explicit empty static neighbor override disables automatic pagination", () => {
+  const first = fixture("/reference/first", "First", "doc", 1);
+  const last = fixture("/reference/last", "Last", "doc", 2);
+  const context = { docs: [first, last], roots: [], base: "/", config: { title: "Folio" } };
+  assert.match(renderFolioStaticPageNav(context, first), /aria-label="文档分页".*href="\/reference\/last\//);
+  assert.equal(renderFolioStaticPageNav(context, first, { pageNeighbors: {} }), "");
+});
