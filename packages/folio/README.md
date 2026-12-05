@@ -12,7 +12,7 @@ The canonical boundary list, trusted Markdown example, stylesheet caveats, stati
 
 ## Install
 
-Folio `0.3.0` adds a composable article reader and a full-width mobile article outline bar. See the [release notes](https://github.com/uichat-mira/folio/releases/tag/folio-v0.3.0). Install the latest Folio with:
+Folio `0.3.1` lets static consumers supply explicit previous and next links to the built-in page navigator. See the [release notes](https://github.com/uichat-mira/folio/releases/tag/folio-v0.3.1). Install the latest Folio with:
 
 ```bash
 npm install @uichat-mira/folio
