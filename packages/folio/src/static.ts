@@ -43,7 +43,7 @@ import {
   defaultFolioJsonLd,
   resolveFolioSitemapLastmod,
 } from "./build/structured-data";
-import type { FolioDoc, FolioConfig, FolioHeading } from "./types";
+import type { FolioDoc, FolioConfig, FolioHeading, FolioPageNavNeighbors } from "./types";
 
 export type FolioStaticRoute = {
   path: string;
@@ -481,15 +481,22 @@ function renderStaticMobileDocs(
   return `<div class="folio-docs-mobile-bar folio-docs-mobile-bar--static"><details class="folio-static-doc-menu"><summary>菜单</summary><div class="folio-static-doc-menu__panel">${nav}</div></details>${toc ? `<details class="folio-static-doc-menu folio-static-doc-menu--toc"><summary>页面导航</summary><div class="folio-static-doc-menu__panel">${toc}</div></details>` : ""}</div>`;
 }
 
+export type FolioStaticPageNavOptions = {
+  /** Supply neighbors explicitly; an empty object suppresses the default navigation. */
+  pageNeighbors?: FolioPageNavNeighbors;
+  ariaLabel?: string;
+};
+
 /**
- * The single static paginator for package readers and consumer-rendered docs.
- * Resolve neighbors from the same navigation tree as React and the sidebar.
+ * The shared static paginator. Without an override it follows the same
+ * navigation tree as the documentation sidebar.
  */
 export function renderFolioStaticPageNav(
   context: FolioStaticBuildContext,
   doc: FolioDoc,
+  options: FolioStaticPageNavOptions = {},
 ): string {
-  const { previous, next } = getFolioNavigationNeighbors(
+  const { previous, next } = options.pageNeighbors ?? getFolioNavigationNeighbors(
     buildFolioNavigationTree(context.docs, doc), doc.path,
   );
   if (!previous && !next) return "";
@@ -505,7 +512,8 @@ export function renderFolioStaticPageNav(
       folioEscapeHtml(target.title) + '</strong></a>'
     : "<span></span>";
 
-  return '<nav class="folio-page-nav" aria-label="文档分页">' +
+  return '<nav class="folio-page-nav" aria-label="' +
+    folioEscapeHtml(options.ariaLabel ?? "文档分页") + '">' +
     anchor(previous, "previous", "上一篇") +
     anchor(next, "next", "下一篇") +
     '</nav>';

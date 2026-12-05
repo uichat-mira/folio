@@ -150,6 +150,7 @@ export type {
   FolioStaticBuildOptions,
   FolioStaticHomeOverride,
   FolioStaticImageMetadata,
+  FolioStaticPageNavOptions,
   FolioStaticRoute,
 } from "../static";
 export type { FolioStaticFeedOptions } from "./feed";
