@@ -1,4 +1,6 @@
 export { FolioApp } from "./app";
+export { FolioArticleReader } from "./ui/article-reader";
+export type { FolioArticleReaderProps } from "./ui/article-reader";
 export { FolioHome } from "./ui/home/FolioHome";
 export { FolioEntryList } from "./ui/entry-list/EntryList";
 export { FolioListPage } from "./ui/entry-list/ListPage";

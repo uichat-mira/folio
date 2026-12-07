@@ -145,10 +145,12 @@ export function folio(options: FolioPluginOptions): Plugin {
 }
 
 export type {
+  FolioStaticArticleReaderOptions,
   FolioStaticBuildContext,
   FolioStaticBuildOptions,
   FolioStaticHomeOverride,
   FolioStaticImageMetadata,
+  FolioStaticPageNavOptions,
   FolioStaticRoute,
 } from "../static";
 export type { FolioStaticFeedOptions } from "./feed";
@@ -161,6 +163,7 @@ export {
   renderFolioStaticPageNav,
   renderFolioStaticDocMeta,
   renderFolioStaticDocumentBody,
+  renderFolioStaticArticleReader,
   renderFolioStaticTreeNav,
   renderFolioStaticToc,
   renderFolioStaticHtml,

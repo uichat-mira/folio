@@ -16,6 +16,7 @@ export {
   renderFolioStaticPageNav,
   renderFolioStaticDocMeta,
   renderFolioStaticDocumentBody,
+  renderFolioStaticArticleReader,
   renderFolioStaticTreeNav,
   renderFolioStaticToc,
   renderFolioStaticHtml,
@@ -24,10 +25,12 @@ export {
 export type {
   FolioContentManifest,
   FolioPluginOptions,
+  FolioStaticArticleReaderOptions,
   FolioStaticBuildContext,
   FolioStaticBuildOptions,
   FolioStaticFeedOptions,
   FolioStaticHomeOverride,
   FolioStaticImageMetadata,
+  FolioStaticPageNavOptions,
   FolioStaticRoute,
 } from "./build/vite-adapter";

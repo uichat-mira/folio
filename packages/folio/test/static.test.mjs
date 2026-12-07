@@ -776,3 +776,25 @@ test("static site writer refuses fixed-name outputs redirected through a symlink
     rmSync(base, { recursive: true, force: true });
   }
 });
+
+test("default static article reader resolves only article resources under the deployment base", () => {
+  const outDir = mkdtempSync(resolve(tmpdir(), "folio-static-article-base-"));
+  try {
+    writeFileSync(resolve(outDir, "index.html"), template, "utf8");
+    const doc = {
+      id: "demo", path: "/blogs/demo", sourcePath: "blogs/demo.md",
+      type: "article", title: "Demo", description: "A resource fixture",
+      group: "Demo", order: 1, tags: [], data: {},
+      body: '## Example\n\n![Diagram](/assets/diagram.svg)\n\n[Guide](/browse?mode=1#first)\n\n<iframe title="Demo" src="/embed/demo.html"></iframe>',
+      headings: [{ depth: 2, text: "Example", id: "example" }],
+    };
+    writeFolioStaticSite({ ...context(outDir), docs: [doc] });
+    const html = readFileSync(resolve(outDir, "blogs/demo/index.html"), "utf8");
+    assert.match(html, /src="\/guide\/assets\/diagram.svg"/);
+    assert.match(html, /href="\/guide\/browse\?mode=1#first"/);
+    assert.match(html, /src="\/guide\/embed\/demo.html"/);
+    assert.match(html, /href="#example"/);
+  } finally {
+    rmSync(outDir, { recursive: true, force: true });
+  }
+});

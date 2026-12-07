@@ -28,6 +28,7 @@ tags: [API, React, Components]
 | [FolioTreeNav](/reference/components/tree-nav) | 统一左侧导航、Core 内容树、父级推导和排序 |
 | [FolioToc](/reference/components/toc) | 当前文章的标题锚点与滚动高亮 |
 | [FolioMarkdown](/reference/components/markdown) | Markdown 阅读与 Mermaid 浏览器增强 |
+| [FolioArticleReader](/reference/components/article-reader) | 在自有路由中复用文章布局与目录（开发版） |
 | [FolioUtilityPopover](/reference/components/utility-popover) | 可关闭的轻量信息浮层 |
 | [FolioShareButton](/reference/components/share-button) | 浏览器分享与复制链接 |
 

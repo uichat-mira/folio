@@ -29,7 +29,7 @@ import { FolioNavigationStateProvider } from "./ui/tree-nav/NavigationState";
 
 import { SearchIcon } from "./icons";
 import { FolioDocumentBody } from "./document-body";
-import { FolioToc } from "./ui/toc";
+import { FolioArticleReader } from "./ui/article-reader";
 import { searchFolioDocs } from "./core/search";
 import {
   folioCollectionIndexes,
@@ -82,28 +82,14 @@ function DocumentPage({
   footer?: ReactNode;
   tags?: readonly FolioEntryTagLink[];
 }) {
-  const articleToc = doc.type === "article" && doc.headings.length > 0;
-  const mobileTocRef = useRef<HTMLDetailsElement>(null);
-  const body = (
-    <main className={"folio-doc-page" + (articleToc ? " folio-article-main" : "")}>
-      {doc.type === "article" ? <FolioArticleTags links={tags} /> : null}
+  if (doc.type === "article") {
+    return <FolioArticleReader doc={doc} beforeTitle={<FolioArticleTags links={tags} />} footer={footer} />;
+  }
+  return (
+    <main className="folio-doc-page">
       <FolioDocumentBody doc={doc} />
       {footer}
     </main>
-  );
-
-  if (!articleToc) return body;
-  return (
-    <div className="folio-article-layout">
-      <details ref={mobileTocRef} className="folio-article-mobile-toc">
-        <summary>本页目录</summary>
-        <FolioToc headings={doc.headings} onNavigate={() => {
-          if (mobileTocRef.current) mobileTocRef.current.open = false;
-        }} />
-      </details>
-      {body}
-      <FolioToc headings={doc.headings} />
-    </div>
   );
 }
 
