@@ -12,7 +12,7 @@ The canonical boundary list, trusted Markdown example, stylesheet caveats, stati
 
 ## Install
 
-Folio `0.3.2` fixes the narrow-screen layout of unnumbered shelf lists without cover images. See the [release notes](https://github.com/uichat-mira/folio/releases/tag/folio-v0.3.2). Install the latest Folio with:
+Folio `0.4.0` adds opt-in container-based document layouts and supports consumer-provided static navigation trees. See the [release notes](https://github.com/uichat-mira/folio/releases/tag/folio-v0.4.0).
 
 ```bash
 npm install @uichat-mira/folio
