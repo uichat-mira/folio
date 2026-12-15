@@ -32,5 +32,6 @@ export type {
   FolioStaticHomeOverride,
   FolioStaticImageMetadata,
   FolioStaticPageNavOptions,
+  FolioStaticTreeNavOptions,
   FolioStaticRoute,
 } from "./build/vite-adapter";
