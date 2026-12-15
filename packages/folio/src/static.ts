@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { buildFolioNavigationTree, getFolioNavigationNeighbors } from "./core/navigation-tree";
 import {
   folioTreeDisplayLabel,
+  type FolioContentTree,
   type FolioContentTreeNode,
 } from "./core/content-tree";
 import {
@@ -411,12 +412,18 @@ function renderStaticNavigationNode(
     '">' + label + '</div>' + children + '</' + wrapper + '>';
 }
 
+export type FolioStaticTreeNavOptions = {
+  /** Reuse an explicit consumer tree, in the order supplied. */
+  tree?: FolioContentTree;
+};
+
 /** One static sidebar renderer for document collections and project hierarchies. */
 export function renderFolioStaticTreeNav(
   context: FolioStaticBuildContext,
   doc: FolioDoc,
+  options: FolioStaticTreeNavOptions = {},
 ): string {
-  const tree = buildFolioNavigationTree(context.docs, doc);
+  const tree = options.tree ?? buildFolioNavigationTree(context.docs, doc);
   if (!tree.roots.length) return "";
   const documentMode = tree.roots.some((node) => node.kind === "section");
   const roots = tree.roots.map((node) =>
