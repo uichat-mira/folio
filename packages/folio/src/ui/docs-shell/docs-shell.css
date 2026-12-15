@@ -96,7 +96,9 @@
 .folio-markdown h2,
 .folio-markdown h3,
 .folio-markdown h4 {
-  scroll-margin-top: calc(var(--folio-header-height) + 20px);
+  scroll-margin-top: calc(
+    var(--folio-header-height) + 20px + var(--folio-reader-anchor-bar-offset, 0px)
+  );
 }
 
 .folio-docs-mobile-bar {
@@ -315,6 +317,7 @@
     --folio-reader-grid: 230px minmax(0, 1fr);
     --folio-reader-outline: none;
     --folio-reader-bar: flex;
+    --folio-reader-anchor-bar-offset: var(--folio-docs-mobile-bar-height);
     --folio-reader-outline-flyout: block;
   }
 }
@@ -353,6 +356,7 @@
     --folio-reader-sidebar: initial;
     --folio-reader-outline: initial;
     --folio-reader-bar: initial;
+    --folio-reader-anchor-bar-offset: initial;
     --folio-reader-menu: initial;
     --folio-reader-menu-only-bar: initial;
     --folio-reader-drawer: initial;
@@ -364,6 +368,7 @@
       --folio-reader-grid: 230px minmax(0, 1fr);
       --folio-reader-outline: none;
       --folio-reader-bar: flex;
+      --folio-reader-anchor-bar-offset: var(--folio-docs-mobile-bar-height);
       --folio-reader-outline-flyout: block;
       --folio-reader-menu: none;
       --folio-reader-menu-only-bar: none;
