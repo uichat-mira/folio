@@ -74,15 +74,17 @@
 }
 
 .folio-docs-shell {
-  display: grid;
-  grid-template-columns: 250px minmax(0, 1fr) 210px;
+  display: var(--folio-reader-shell-display, grid);
+  grid-template-columns: var(--folio-reader-grid, 250px minmax(0, 1fr) 210px);
   max-width: var(--folio-reading-frame-width);
   margin: 0 auto;
 }
 
 .folio-doc-main {
   min-width: 0;
-  padding: 48px 48px 96px;
+  width: var(--folio-reader-body-width, auto);
+  margin: var(--folio-reader-body-margin, 0);
+  padding: var(--folio-reader-body-padding, 48px 48px 96px);
 }
 
 .folio-doc-main > h1 {
@@ -97,239 +99,288 @@
   scroll-margin-top: calc(var(--folio-header-height) + 20px);
 }
 
-.folio-docs-mobile-bar,
-.folio-docs-overlay,
-.folio-mobile-toc {
+.folio-docs-mobile-bar {
+  position: sticky;
+  top: var(--folio-header-height);
+  z-index: 34;
+  display: var(--folio-reader-bar, none);
+  height: var(--folio-docs-mobile-bar-height);
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--folio-hairline);
+  background: color-mix(in srgb, var(--folio-canvas) 96%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.folio-docs-mobile-bar__toc {
+  margin-inline-start: auto;
+}
+
+.folio-docs-mobile-bar button {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--folio-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.folio-docs-mobile-bar button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.folio-static-doc-menu {
+  position: relative;
+}
+
+.folio-static-doc-menu summary {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  padding: 0 8px;
+  color: var(--folio-muted);
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.folio-static-doc-menu summary::-webkit-details-marker {
   display: none;
 }
 
+.folio-static-doc-menu__panel {
+  position: fixed;
+  top: calc(var(--folio-header-height) + var(--folio-docs-mobile-bar-height));
+  right: 12px;
+  left: 12px;
+  z-index: 79;
+  max-height: calc(100vh - var(--folio-header-height) - var(--folio-docs-mobile-bar-height) - 18px);
+  overflow-y: auto;
+  border: 1px solid var(--folio-hairline);
+  border-radius: var(--folio-radius-lg);
+  background: var(--folio-canvas);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .14);
+}
+
+.folio-static-doc-menu__panel .folio-tree-nav,
+.folio-static-doc-menu__panel .folio-toc {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  padding: 18px;
+  border: 0;
+}
+
+.folio-docs-drawer__head,
+.folio-mobile-toc__head {
+  display: flex;
+  height: 48px;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--folio-hairline);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.folio-docs-drawer__head button,
+.folio-mobile-toc__head button {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--folio-muted);
+  cursor: pointer;
+}
+
+.folio-mobile-toc {
+  position: fixed;
+  top: calc(var(--folio-header-height) + var(--folio-docs-mobile-bar-height));
+  right: 12px;
+  left: 12px;
+  z-index: 80;
+  display: var(--folio-reader-outline-flyout, none);
+  overflow: hidden;
+  border: 1px solid var(--folio-hairline);
+  border-radius: var(--folio-radius-lg);
+  background: var(--folio-canvas);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .14);
+  /* Stays mounted so closing can animate; inert keeps its links unfocusable. */
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-8px) scale(.985);
+  transform-origin: top right;
+  transition:
+    opacity .16s ease,
+    transform .2s cubic-bezier(.2, .7, .2, 1),
+    visibility 0s linear .2s;
+}
+
+.folio-mobile-toc.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity .18s ease,
+    transform .22s cubic-bezier(.2, .7, .2, 1),
+    visibility 0s;
+}
+
+.folio-mobile-toc .folio-toc {
+  position: static;
+  display: block;
+  max-height: 58vh;
+  overflow-y: auto;
+  padding: 16px 18px 20px;
+}
+
+.folio-docs-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: var(--folio-reader-drawer, none);
+  background: rgba(15, 14, 13, .42);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  /* Keep the overlay visible for the drawer's slide-out, then hide it. */
+  transition: opacity .2s ease, visibility 0s linear .2s;
+}
+
+.folio-docs-overlay.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity .2s ease, visibility 0s;
+}
+
+.folio-docs-drawer {
+  display: flex;
+  flex-direction: column;
+  width: min(86vw, 340px);
+  height: 100%;
+  overflow: hidden;
+  background: var(--folio-canvas);
+  box-shadow: 14px 0 38px rgba(0, 0, 0, .16);
+  transform: translateX(-100%);
+  transition: transform .22s cubic-bezier(.2, .7, .2, 1);
+}
+
+.folio-docs-overlay.is-open .folio-docs-drawer {
+  transform: translateX(0);
+}
+
+.folio-docs-drawer .folio-tree-nav {
+  position: static;
+  display: block;
+  flex: 1 1 auto;
+  align-self: stretch;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px 18px 36px;
+  border-right: 0;
+}
+
+.folio-docs-mobile-bar__menu,
+.folio-static-doc-menu:not(.folio-static-doc-menu--toc) {
+  display: var(--folio-reader-menu, revert);
+}
+
+.folio-docs-mobile-bar--no-toc {
+  display: var(--folio-reader-menu-only-bar, var(--folio-reader-bar, none));
+}
+
+.folio-docs-shell > .folio-tree-nav {
+  display: var(--folio-reader-sidebar, block);
+}
+
+.folio-docs-shell > .folio-toc {
+  display: var(--folio-reader-outline, block);
+}
+
 @media (max-width: 1100px) {
-  .folio-docs-shell {
-    grid-template-columns: 230px minmax(0, 1fr);
-  }
-
-  .folio-docs-shell > .folio-toc {
-    display: none;
-  }
-
-  .folio-docs-mobile-bar {
-    position: sticky;
-    top: var(--folio-header-height);
-    z-index: 34;
-    display: flex;
-    height: var(--folio-docs-mobile-bar-height);
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 16px;
-    border-bottom: 1px solid var(--folio-hairline);
-    background: color-mix(in srgb, var(--folio-canvas) 96%, transparent);
-    backdrop-filter: blur(10px);
-  }
-
-  .folio-docs-mobile-bar__toc {
-    margin-inline-start: auto;
-  }
-
-  .folio-docs-mobile-bar button {
-    min-height: 40px;
-    padding: 0 8px;
-    border: 0;
-    background: transparent;
-    color: var(--folio-muted);
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  .folio-docs-mobile-bar button:disabled {
-    opacity: .4;
-    cursor: default;
-  }
-
-  .folio-static-doc-menu {
-    position: relative;
-  }
-
-  .folio-static-doc-menu summary {
-    display: flex;
-    min-height: 40px;
-    align-items: center;
-    padding: 0 8px;
-    color: var(--folio-muted);
-    font-size: 13px;
-    cursor: pointer;
-    list-style: none;
-  }
-
-  .folio-static-doc-menu summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .folio-static-doc-menu__panel {
-    position: fixed;
-    top: calc(var(--folio-header-height) + var(--folio-docs-mobile-bar-height));
-    right: 12px;
-    left: 12px;
-    z-index: 79;
-    max-height: calc(100vh - var(--folio-header-height) - var(--folio-docs-mobile-bar-height) - 18px);
-    overflow-y: auto;
-    border: 1px solid var(--folio-hairline);
-    border-radius: var(--folio-radius-lg);
-    background: var(--folio-canvas);
-    box-shadow: 0 18px 48px rgba(0, 0, 0, .14);
-  }
-
-  .folio-static-doc-menu__panel .folio-tree-nav,
-  .folio-static-doc-menu__panel .folio-toc {
-    position: static;
-    display: block;
-    width: 100%;
-    height: auto;
-    max-height: none;
-    padding: 18px;
-    border: 0;
-  }
-
-  .folio-docs-drawer__head,
-  .folio-mobile-toc__head {
-    display: flex;
-    height: 48px;
-    flex: none;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 16px;
-    border-bottom: 1px solid var(--folio-hairline);
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  .folio-docs-drawer__head button,
-  .folio-mobile-toc__head button {
-    min-height: 40px;
-    padding: 0 8px;
-    border: 0;
-    background: transparent;
-    color: var(--folio-muted);
-    cursor: pointer;
-  }
-
-  .folio-mobile-toc {
-    position: fixed;
-    top: calc(var(--folio-header-height) + var(--folio-docs-mobile-bar-height));
-    right: 12px;
-    left: 12px;
-    z-index: 80;
-    display: block;
-    overflow: hidden;
-    border: 1px solid var(--folio-hairline);
-    border-radius: var(--folio-radius-lg);
-    background: var(--folio-canvas);
-    box-shadow: 0 18px 48px rgba(0, 0, 0, .14);
-    /* Stays mounted so closing can animate; inert keeps its links unfocusable. */
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateY(-8px) scale(.985);
-    transform-origin: top right;
-    transition:
-      opacity .16s ease,
-      transform .2s cubic-bezier(.2, .7, .2, 1),
-      visibility 0s linear .2s;
-  }
-
-  .folio-mobile-toc.is-open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translateY(0) scale(1);
-    transition:
-      opacity .18s ease,
-      transform .22s cubic-bezier(.2, .7, .2, 1),
-      visibility 0s;
-  }
-
-  .folio-mobile-toc .folio-toc {
-    position: static;
-    display: block;
-    max-height: 58vh;
-    overflow-y: auto;
-    padding: 16px 18px 20px;
+  .folio-docs-runtime {
+    --folio-reader-grid: 230px minmax(0, 1fr);
+    --folio-reader-outline: none;
+    --folio-reader-bar: flex;
+    --folio-reader-outline-flyout: block;
   }
 }
 
-/* Between the mobile drawer and the desktop TOC the sidebar already exists,
-   so only the page-outline trigger is useful. */
 @media (min-width: 781px) and (max-width: 1100px) {
-  .folio-docs-mobile-bar__menu,
-  .folio-docs-mobile-bar--no-toc,
-  .folio-static-doc-menu:not(.folio-static-doc-menu--toc) {
-    display: none;
+  .folio-docs-runtime {
+    --folio-reader-menu: none;
+    --folio-reader-menu-only-bar: none;
   }
 }
 
 @media (max-width: 780px) {
-  .folio-docs-shell {
-    display: block;
+  .folio-docs-runtime {
+    --folio-reader-shell-display: block;
+    --folio-reader-sidebar: none;
+    --folio-reader-body-width: min(100% - 32px, 760px);
+    --folio-reader-body-margin: 0 auto;
+    --folio-reader-body-padding: 36px 0 64px;
+    --folio-reader-drawer: block;
+  }
+}
+
+/* An opt-in wrapper lets embedded readers respond to their available
+   width. Keep at least ~600px before adding either desktop column. */
+@supports (container-type: inline-size) {
+  .folio-docs-container {
+    container: folio-reader / inline-size;
   }
 
-  .folio-docs-shell > .folio-tree-nav {
-    display: none;
+  .folio-docs-container .folio-docs-runtime {
+    --folio-reader-shell-display: initial;
+    --folio-reader-grid: initial;
+    --folio-reader-body-width: initial;
+    --folio-reader-body-margin: initial;
+    --folio-reader-body-padding: initial;
+    --folio-reader-sidebar: initial;
+    --folio-reader-outline: initial;
+    --folio-reader-bar: initial;
+    --folio-reader-menu: initial;
+    --folio-reader-menu-only-bar: initial;
+    --folio-reader-drawer: initial;
+    --folio-reader-outline-flyout: initial;
   }
 
-  .folio-doc-main {
-    width: min(100% - 32px, 760px);
-    margin: 0 auto;
-    padding: 36px 0 64px;
+  @container folio-reader (max-width: 1156px) {
+    .folio-docs-container .folio-docs-runtime {
+      --folio-reader-grid: 230px minmax(0, 1fr);
+      --folio-reader-outline: none;
+      --folio-reader-bar: flex;
+      --folio-reader-outline-flyout: block;
+      --folio-reader-menu: none;
+      --folio-reader-menu-only-bar: none;
+    }
   }
 
-  .folio-docs-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 90;
-    display: block;
-    background: rgba(15, 14, 13, .42);
-    backdrop-filter: blur(4px);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    /* Keep the overlay visible for the drawer's slide-out, then hide it. */
-    transition: opacity .2s ease, visibility 0s linear .2s;
-  }
-
-  .folio-docs-overlay.is-open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transition: opacity .2s ease, visibility 0s;
-  }
-
-  .folio-docs-drawer {
-    display: flex;
-    flex-direction: column;
-    width: min(86vw, 340px);
-    height: 100%;
-    overflow: hidden;
-    background: var(--folio-canvas);
-    box-shadow: 14px 0 38px rgba(0, 0, 0, .16);
-    transform: translateX(-100%);
-    transition: transform .22s cubic-bezier(.2, .7, .2, 1);
-  }
-
-  .folio-docs-overlay.is-open .folio-docs-drawer {
-    transform: translateX(0);
-  }
-
-  .folio-docs-drawer .folio-tree-nav {
-    position: static;
-    display: block;
-    flex: 1 1 auto;
-    align-self: stretch;
-    width: 100%;
-    height: auto;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 22px 18px 36px;
-    border-right: 0;
+  @container folio-reader (max-width: 930px) {
+    .folio-docs-container .folio-docs-runtime {
+      --folio-reader-shell-display: block;
+      --folio-reader-sidebar: none;
+      --folio-reader-body-width: min(100% - 32px, 760px);
+      --folio-reader-body-margin: 0 auto;
+      --folio-reader-body-padding: 36px 0 64px;
+      --folio-reader-menu: initial;
+      --folio-reader-menu-only-bar: initial;
+      --folio-reader-drawer: block;
+    }
   }
 }
 
