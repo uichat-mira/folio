@@ -69,6 +69,12 @@ export function FolioDocsShell({
   useEffect(() => {
     if (!mobileTocOpen) return;
 
+    const trigger = mobileTocButtonRef.current;
+    if (!trigger?.getClientRects().length) {
+      setMobileTocOpen(false);
+      return;
+    }
+
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
@@ -88,9 +94,23 @@ export function FolioDocsShell({
       setMobileTocOpen(false);
     };
 
+    // The button can disappear at either a viewport or a container breakpoint.
+    // Close through React so the panel state and the scroll lock are reset together.
+    const closeWhenTriggerHides = () => {
+      if (!trigger.getClientRects().length) setMobileTocOpen(false);
+    };
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(closeWhenTriggerHides);
+    observer?.observe(trigger);
+
+    window.addEventListener("resize", closeWhenTriggerHides);
     window.addEventListener("keydown", closeOnEscape);
     document.addEventListener("pointerdown", closeOnOutsidePointer);
     return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", closeWhenTriggerHides);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", closeOnEscape);
       document.removeEventListener("pointerdown", closeOnOutsidePointer);

@@ -12,7 +12,7 @@ The canonical boundary list, trusted Markdown example, stylesheet caveats, stati
 
 ## Install
 
-Folio `0.3.2` fixes the narrow-screen layout of unnumbered shelf lists without cover images. See the [release notes](https://github.com/uichat-mira/folio/releases/tag/folio-v0.3.2). Install the latest Folio with:
+Folio `0.4.0` adds opt-in container-based document layouts and supports consumer-provided static navigation trees. See the [release notes](https://github.com/uichat-mira/folio/releases/tag/folio-v0.4.0).
 
 ```bash
 npm install @uichat-mira/folio
@@ -403,6 +403,16 @@ Untracked files have no inferred values; incomplete history never invents a
 first commit. `getFolioDocMeta(doc)` preserves the full field model, while
 `getFolioDocByline(doc)` is the shared presentation model used by React and
 `renderFolioStaticDocMeta(doc)` from `@uichat-mira/folio/vite`.
+
+## Embedded documentation layout
+
+By default the documentation reader follows the viewport. Wrap
+`FolioDocsShell` or Folio's static document shell in an existing,
+width-constrained element with the `folio-docs-container` class to have
+the reader follow that element's width instead. For narrow readers, the
+directory moves into the native drawer (a disclosure in static HTML);
+sidebars reappear as the reader has room for them. No JavaScript resize
+handler is needed. Other pages and unwrapped readers retain their existing layout.
 
 ## Previous/next page navigation
 
