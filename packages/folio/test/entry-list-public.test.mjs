@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
@@ -62,4 +63,19 @@ test("an empty list may expose a readable empty state", () => {
   assert.match(markup(createElement(FolioEntryList, {
     entries: [], emptyMessage: "没有记录",
   })), /没有记录/);
+});
+
+test("mobile unnumbered shelves without covers have a single full-width text track", () => {
+  const { cover, ...note } = book;
+  const html = markup(createElement(FolioEntryList, {
+    entries: [note], variant: "shelf", showNumbers: false,
+  }));
+  assert.match(html, /class="folio-entry-list folio-entry-list--shelf folio-entry-list--unnumbered"/);
+  assert.doesNotMatch(html, /folio-entry-number|folio-entry-cover-slot/);
+  const css = readFileSync(new URL("../dist/styles.css", import.meta.url), "utf8");
+  const narrowShelf = css.split("@media (max-width: 640px)").slice(1).find((section) =>
+    section.includes(".folio-entry-list--shelf .folio-entry"));
+  assert.ok(narrowShelf);
+  assert.match(narrowShelf,
+    /\.folio-entry-list--shelf\.folio-entry-list--unnumbered \.folio-entry\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*;/);
 });
