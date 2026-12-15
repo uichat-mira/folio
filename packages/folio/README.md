@@ -404,6 +404,16 @@ first commit. `getFolioDocMeta(doc)` preserves the full field model, while
 `getFolioDocByline(doc)` is the shared presentation model used by React and
 `renderFolioStaticDocMeta(doc)` from `@uichat-mira/folio/vite`.
 
+## Embedded documentation layout
+
+By default the documentation reader follows the viewport. Wrap
+`FolioDocsShell` or Folio's static document shell in an existing,
+width-constrained element with the `folio-docs-container` class to have
+the reader follow that element's width instead. For narrow readers, the
+directory moves into the native drawer (a disclosure in static HTML);
+sidebars reappear as the reader has room for them. No JavaScript resize
+handler is needed. Other pages and unwrapped readers retain their existing layout.
+
 ## Previous/next page navigation
 
 FolioPageNav is the exported, presentational previous/next component.
