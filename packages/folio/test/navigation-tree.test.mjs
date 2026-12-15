@@ -140,3 +140,17 @@ test("authored orders above 99 are retained without clipping or fake project gro
   assert.equal(tree.roots[0].children[1].doc,undefined);
   assert.equal(getFolioNavigationNeighbors(tree,first.path).next.path,second.path);
 });
+
+test("static navigation can consume the same ordered explicit tree as React", () => {
+  const context={docs:source,base:"/folio/",config:{title:"Folio"},roots:[],outDir:""};
+  const node=(d)=>({path:d.path,title:d.title,doc:d,children:[]});
+  const tree={rootPath:"/reference",roots:[node(overview),{
+    kind:"section",path:"section:chosen",title:"编辑顺序",children:[node(vite),node(deploy)],
+  }]};
+  const html=renderFolioStaticTreeNav(context,vite,{tree});
+  assert.deepEqual(Array.from(html.matchAll(/href="([^"]+)"/g),m=>m[1]),[
+    "/folio/reference/overview/","/folio/reference/build/","/folio/reference/github-pages/",
+  ]);
+  assert.match(html,/<h2>编辑顺序<\/h2>/);
+  assert.equal((html.match(/aria-current="page"/g)||[]).length,1);
+});
