@@ -191,9 +191,11 @@
     gap: 12px;
     padding: 21px 1px;
   }
-  .folio-entry-list--shelf:not(.folio-entry-list--covers) .folio-entry,
-  .folio-entry-list--shelf.folio-entry-list--unnumbered .folio-entry {
+  .folio-entry-list--shelf:not(.folio-entry-list--covers) .folio-entry {
     grid-template-columns: 24px minmax(0, 1fr);
+  }
+  .folio-entry-list--shelf.folio-entry-list--unnumbered .folio-entry {
+    grid-template-columns: minmax(0, 1fr);
   }
   .folio-entry-list--shelf.folio-entry-list--unnumbered.folio-entry-list--covers .folio-entry {
     grid-template-columns: clamp(66px, 21vw, 94px) minmax(0, 1fr);
