@@ -6,7 +6,7 @@ It turns structured Markdown in a repository into a stable content model, Vite i
 
 ## Install
 
-Folio `0.3.1` lets static consumers supply explicit previous and next links to the built-in page navigator. Install the current package from the npm Registry:
+Folio `0.3.2` fixes the narrow-screen layout of unnumbered shelf lists without cover images. Install the current package from the npm Registry:
 
 ```bash
 npm install @uichat-mira/folio
