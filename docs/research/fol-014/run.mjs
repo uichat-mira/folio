@@ -529,6 +529,10 @@ const NAV_STATE = String.raw`(() => ({
   dataTheme: document.documentElement.getAttribute('data-folio-theme'),
   h1: (document.querySelector('.folio-doc-main h1') || document.querySelector('h1'))?.textContent?.trim() || null,
   scrollY: Math.round(window.scrollY),
+  headingTop: location.hash
+    ? document.getElementById(decodeURIComponent(location.hash.slice(1)))?.getBoundingClientRect().top ?? null
+    : null,
+  docsToolbarBottom: document.querySelector('.folio-docs-mobile-bar')?.getBoundingClientRect().bottom ?? null,
   sidebarActiveHref: document.querySelector('.folio-docs-shell > .folio-tree-nav a[aria-current="page"]')?.getAttribute('href') || null,
   tocActiveHref: document.querySelector('.folio-docs-shell > .folio-toc a[aria-current="location"]')?.getAttribute('href') || null,
   drawerPresent: document.querySelector('.folio-docs-overlay')?.classList.contains('is-open') === true,
@@ -1381,10 +1385,13 @@ async function main() {
         tocPanel.links.length >= 3 &&
         tocSelect?.mobileTocPresent === false &&
         Boolean(tocSelect?.hash) &&
+        Number.isFinite(tocSelect?.headingTop) &&
+        Number.isFinite(tocSelect?.docsToolbarBottom) &&
+        tocSelect.headingTop >= tocSelect.docsToolbarBottom - 1 &&
         tocCloseByButton?.mobileTocPresent === false
         ? "PASS"
         : "FAIL",
-      `opened ${tocPanel?.links?.length ?? 0} headings (${tocPanel?.rect?.width ?? 0}x${tocPanel?.rect?.height ?? 0}px); selecting a heading sets hash ${tocSelect?.hash} and closes=${tocSelect?.mobileTocPresent === false}; 关闭 closes=${tocCloseByButton?.mobileTocPresent === false}`,
+      `opened ${tocPanel?.links?.length ?? 0} headings (${tocPanel?.rect?.width ?? 0}x${tocPanel?.rect?.height ?? 0}px); selecting a heading sets hash ${tocSelect?.hash} and closes=${tocSelect?.mobileTocPresent === false}; heading top ${tocSelect?.headingTop}px, toolbar bottom ${tocSelect?.docsToolbarBottom}px; 关闭 closes=${tocCloseByButton?.mobileTocPresent === false}`,
     );
     check(
       "mobile-dark-panel-closed",
