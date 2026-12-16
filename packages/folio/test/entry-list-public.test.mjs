@@ -79,3 +79,30 @@ test("mobile unnumbered shelves without covers have a single full-width text tra
   assert.match(narrowShelf,
     /\.folio-entry-list--shelf\.folio-entry-list--unnumbered \.folio-entry\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*;/);
 });
+
+test("opt-in list pagination uses real links, with only page two containing entry 11", async () => {
+  const { paginateFolioList, FolioListPagination } = await import("../dist/index.js");
+  assert.equal(typeof paginateFolioList, "function");
+  const entries = Array.from({ length: 11 }, (_, i) => ({
+    title: "Entry-" + (i+1), href: "/blog/post-" + (i+1),
+  }));
+  const hrefForPage = (page) => page === 1 ? "/fixture/blog/" : "/fixture/blog/page/" + page + "/";
+  const markupAt = (items, page) => markup(createElement(FolioListPage, {
+    title: "Archive", entries: items, pagination: { page, pageSize: 10, hrefForPage },
+  }));
+  assert.doesNotMatch(markupAt(entries.slice(0, 10), 1), /folio-list-pagination/);
+  const first = markupAt(entries, 1);
+  const second = markupAt(entries, 2);
+  assert.match(first, /href="\/fixture\/blog\/page\/2\/" rel="next"/);
+  assert.doesNotMatch(first, />Entry-11</);
+  assert.match(second, /href="\/fixture\/blog\/" rel="prev"/);
+  assert.match(second, />Entry-11</);
+  assert.equal((second.match(/class="folio-entry"/g) || []).length, 1);
+  assert.match(second, /aria-current="page"/);
+  assert.equal(paginateFolioList(entries, { page: 3, pageSize: 10, hrefForPage }), null);
+  const empty = paginateFolioList([], { page: 1, pageSize: 10, hrefForPage });
+  assert.deepEqual(empty.entries, []);
+  assert.equal(renderToStaticMarkup(createElement(FolioListPagination, { page: empty })), "");
+  assert.deepEqual(paginateFolioList(entries).entries, entries);
+  assert.equal(paginateFolioList(entries).pageCount, 1);
+});

@@ -205,3 +205,20 @@
   .folio-entry-list--shelf .folio-entry-description { font-size: 12px; }
   .folio-entry-list--shelf .folio-entry-meta { font-size: 10px; }
 }
+
+.folio-list-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--folio-space-sm);
+  margin-block-start: var(--folio-space-xl);
+}
+
+.folio-list-pagination a {
+  padding: var(--folio-space-sm);
+}
+
+.folio-list-pagination [aria-current="page"] {
+  font-weight: 600;
+}
