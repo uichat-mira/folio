@@ -1,11 +1,15 @@
 import { FolioEntryList, type FolioEntryListProps } from "./EntryList";
 
+import { FolioListPagination } from "./ListPagination";
+import { paginateFolioList, type FolioListPaginationOptions } from "./pagination";
+
 export type FolioListPageProps = FolioEntryListProps & {
   title: string;
   description?: string;
   /** Optional section marker, e.g. "BOOKS / 书架". */
   eyebrow?: string;
   className?: string;
+  pagination?: FolioListPaginationOptions;
 };
 
 /**
@@ -18,8 +22,11 @@ export function FolioListPage({
   description,
   eyebrow,
   className,
+  pagination,
   ...list
 }: FolioListPageProps) {
+  const page = paginateFolioList(list.entries, pagination);
+  if (!page) return null;
   return (
     <main className={["folio-home folio-collection-page folio-list-page", className].filter(Boolean).join(" ")}>
       <header className="folio-journal-hero folio-collection-hero folio-list-page-heading">
@@ -27,7 +34,8 @@ export function FolioListPage({
         <h1>{title}</h1>
         {description ? <p>{description}</p> : null}
       </header>
-      <FolioEntryList {...list} />
+      <FolioEntryList {...list} entries={page.entries} numberOffset={(list.numberOffset ?? 0) + page.offset} />
+      <FolioListPagination page={page} />
     </main>
   );
 }
