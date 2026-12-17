@@ -541,7 +541,7 @@ export function renderFolioStaticDocumentBody(
 function renderStaticDocShell(
   context: FolioStaticBuildContext,
   doc: FolioDoc,
-  markdownHtml?: string,
+  markdownHtml = renderFolioMarkdown(doc.body, { removeH1: true, contentBasePath: context.base }),
 ): string {
   return `<div class="folio-docs-runtime folio-docs-runtime--static">${renderStaticMobileDocs(context, doc)}<div class="folio-docs-shell">${renderFolioStaticTreeNav(context, doc)}<main class="folio-doc-main">${renderFolioStaticDocumentBody(doc, markdownHtml)}${renderFolioStaticPageNav(context, doc)}</main>${renderStaticToc(doc)}</div></div>`;
 }
@@ -553,7 +553,7 @@ function renderStaticDocShell(
 export function renderFolioStaticProjectShell(
   context: FolioStaticBuildContext,
   doc: FolioDoc,
-  markdownHtml = renderFolioMarkdown(doc.body, { removeH1: true }),
+  markdownHtml?: string,
 ): string {
   return renderStaticDocShell(context, doc, markdownHtml);
 }
@@ -1055,8 +1055,8 @@ function defaultRoutes(context: FolioStaticBuildContext): FolioStaticRoute[] {
         doc.type === "doc"
           ? renderStaticDocShell(context, doc)
           : doc.type === "article"
-            ? renderFolioStaticArticleReader(doc, { beforeTitleHtml: renderStaticArticleTags(doc, archive) })
-            : `<main class="folio-prerender"><h1>${folioEscapeHtml(doc.title)}</h1><p>${folioEscapeHtml(doc.description)}</p><article class="folio-markdown">${renderFolioMarkdown(doc.body, { removeH1: true })}</article></main>`,
+            ? renderFolioStaticArticleReader(doc, { beforeTitleHtml: renderStaticArticleTags(doc, archive), markdownHtml: renderFolioMarkdown(doc.body, { removeH1: true, contentBasePath: context.base }) })
+            : `<main class="folio-prerender"><h1>${folioEscapeHtml(doc.title)}</h1><p>${folioEscapeHtml(doc.description)}</p><article class="folio-markdown">${renderFolioMarkdown(doc.body, { removeH1: true, contentBasePath: context.base })}</article></main>`,
       type: doc.type === "article" ? "article" : "website",
       image: doc.cover,
       doc,
