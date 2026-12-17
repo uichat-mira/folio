@@ -31,6 +31,8 @@ export type FolioEntryListProps = {
   /** "editorial" preserves the existing Folio collection/home markup. */
   variant?: "editorial" | "shelf";
   showNumbers?: boolean;
+  /** Number of preceding rows when rendering part of a list. */
+  numberOffset?: number;
   emptyMessage?: string;
   /** Optional archive-tag links keyed by original document route. */
   tagLinks?: ReadonlyMap<string, readonly FolioEntryTagLink[]>;
@@ -55,6 +57,7 @@ export function FolioEntryList({
   tagLinks,
   variant = "editorial",
   showNumbers = true,
+  numberOffset = 0,
   emptyMessage,
 }: FolioEntryListProps) {
   const Heading = headingLevel;
@@ -76,7 +79,7 @@ export function FolioEntryList({
         const meta = "meta" in row ? row.meta : undefined;
         const coverAlt = "coverAlt" in row && row.coverAlt ? row.coverAlt : row.title + " 封面";
         const number = showNumbers ? (
-          <span className="folio-entry-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+          <span className="folio-entry-number" aria-hidden="true">{String(numberOffset + index + 1).padStart(2, "0")}</span>
         ) : null;
         const cover = hasCovers ? (
           <span className="folio-entry-cover-slot">
