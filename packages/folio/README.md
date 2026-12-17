@@ -12,7 +12,7 @@ The canonical boundary list, trusted Markdown example, stylesheet caveats, stati
 
 ## Install
 
-Folio `0.4.1` fixes documentation heading jumps on narrow layouts. See the [release notes](https://github.com/uichat-mira/folio/releases/tag/folio-v0.4.1).
+Folio `0.5.0` adds optional pagination to entry lists. See the [release notes](https://github.com/uichat-mira/folio/releases/tag/folio-v0.5.0).
 
 ```bash
 npm install @uichat-mira/folio
