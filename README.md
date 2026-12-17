@@ -6,7 +6,7 @@ It turns structured Markdown in a repository into a stable content model, Vite i
 
 ## Install
 
-Folio `0.4.1` fixes documentation heading jumps on narrow layouts. Install the package from the npm Registry:
+Folio `0.5.0` adds optional pagination to entry lists. Install the package from the npm Registry:
 
 ```bash
 npm install @uichat-mira/folio

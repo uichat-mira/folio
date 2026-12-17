@@ -12,7 +12,7 @@ The canonical boundary list, trusted Markdown example, stylesheet caveats, stati
 
 ## Install
 
-Folio `0.4.1` fixes documentation heading jumps on narrow layouts. See the [release notes](https://github.com/uichat-mira/folio/releases/tag/folio-v0.4.1).
+Folio `0.5.0` adds optional pagination to entry lists. See the [release notes](https://github.com/uichat-mira/folio/releases/tag/folio-v0.5.0).
 
 ```bash
 npm install @uichat-mira/folio
@@ -597,3 +597,18 @@ default route; `template` overrides only that render, not `config.home`.
 Use `as="div"` when embedding inside an existing `main` landmark. It requires
 a parent React Router; its `basename` owns the deployment base path.
 Runtime previews do not rewrite already-built static HTML or `staticRoutes.home`.
+
+### Optional list pagination
+
+`FolioListPage` renders every provided entry unless its `pagination` prop is
+set. To opt in, pass `{ page, pageSize, hrefForPage }`: page numbers start at
+one, and `hrefForPage` returns the actual public URL, including the deployment
+base where applicable. Keep the first page at its existing URL.
+
+Custom layouts can call `paginateFolioList(sortedAndFilteredEntries, options)`
+and render its entries with `FolioListPagination`. The result is `null` for an
+unavailable page: route that request to your site's normal 404. The paginator
+renders standard links, so build each linked route for a static deployment.
+Use the same sliced data and navigation in the React and static renders.
+The caller still owns filtering, sorting, and route generation. This API
+does not change the article reader's previous/next navigation.
