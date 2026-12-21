@@ -23,6 +23,7 @@ const template = `<!doctype html><html><head><title>Old</title><meta name="descr
 function context(outDir = "/tmp/folio") {
   return {
     config: {
+      trailingSlash: true,
       title: "Folio",
       description: "Docs runtime",
       siteUrl: "https://example.com",
@@ -65,6 +66,44 @@ test("static HTML includes canonical, social metadata, JSON-LD, and body", () =>
   assert.match(html, /application\/ld\+json/);
   assert.match(html, /<div id="root"><main><h1>Hello<\/h1><\/main><\/div>/);
   assert.equal((html.match(/name="description"/g) ?? []).length, 1);
+});
+
+test("share metadata follows the resolved asset, including legacy strings and logo fallback", () => {
+  const options = {
+    defaultImage: "logo.png",
+    image: { type: "image/png", width: 420, height: 420 },
+  };
+  function metadata(route, settings = options, ctx = context()) {
+    const html = renderFolioStaticHtml(template, {
+      path: "/", title: "Home", description: "", body: "", ...route,
+    }, ctx, settings);
+    return [...html.matchAll(/property="og:image:(type|width|height)" content="([^"]*)"/g)]
+      .map(match => match[2]);
+  }
+  assert.deepEqual(metadata({}), ["image/png", "420", "420"]);
+  const insecure = renderFolioStaticHtml(template, {
+    path: "/", title: "Home", description: "", body: "", image: "http://cdn.example.com/logo",
+  }, context(), options);
+  assert.match(insecure, /property="og:image" content="http:/);
+  assert.doesNotMatch(insecure, /og:image:secure_url/);
+  assert.deepEqual(metadata({ image: "cover.webp" }), []);
+  assert.deepEqual(metadata({ image: "logo.png?v=2" }), []);
+  assert.deepEqual(metadata({ image: "cover.webp", imageMetadata: { height: 1448 } }), ["1448"]);
+  assert.deepEqual(metadata({
+    image: "https://example.com/guide/logo.png", imageMetadata: { width: 600 },
+  }), ["image/png", "600", "420"]);
+  assert.deepEqual(metadata({ imageMetadata: { width: 99 } }, {}), []);
+  const ctx = context();
+  ctx.config.logo = "mark.svg";
+  assert.deepEqual(metadata({}, { image: { type: "image/svg+xml" } }, ctx), ["image/svg+xml"]);
+  assert.deepEqual(metadata({}, { defaultImage: "mark", image: {
+    type: "text/html", width: NaN, height: Infinity,
+  } }), []);
+  for (const invalid of [0, -2, 1.5, 2 ** 53, "420", '3"><meta name="injected']) {
+    assert.deepEqual(metadata({ image: "cover.webp", imageMetadata: {
+      type: 'image/png" onload="bad', width: invalid, height: 20,
+    } }), ["20"]);
+  }
 });
 
 test("static site writer creates routes, 404, sitemap, and robots", () => {

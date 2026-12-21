@@ -26,6 +26,7 @@ export type FolioThemePreference = "light" | "dark" | "system";
 
 export type FolioUiOptions = {
   search?: boolean;
+  searchSource?: import("./ui/search").FolioSearchSource;
   theme?: boolean;
   share?: boolean;
   docsShell?: boolean;

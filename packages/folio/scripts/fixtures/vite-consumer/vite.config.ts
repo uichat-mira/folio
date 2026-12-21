@@ -40,6 +40,8 @@ const siteIndexing =
     : undefined;
 
 const config = {
+  // Exercise the directory-output opt-in alongside the default hosts fixture.
+  trailingSlash: true,
   title: "Folio Vite consumer fixture",
   description:
     "Standalone Vite + React consumer of the published Folio package.",
@@ -82,6 +84,29 @@ const feedOptions = [
   { path: "/docs", title: "文档", rss: "rss.xml", atom: "atom.xml" },
   { path: "/blogs", rss: "feeds/blogs.xml", atom: "feeds/blogs.atom.xml" },
 ];
+
+const shareOptions = {
+  defaultImage: "logo.png",
+  image: { type: "image/png", width: 420, height: 420 },
+  transformTemplate: (html: string) => html.replace("</head>",
+    "<meta content='stale' property='og:image:width'><meta content='old' name='twitter:image'></head>"),
+  routes: () => {
+    const page = { title: "Issue", description: "Library", body: "<main>Issue</main>" };
+    return [
+      { ...page, path: "/", image: "original.jpg", imageMetadata: { width: 500 } },
+      { ...page, path: "/default" },
+      { ...page, path: "/issue", image: "cover.webp",
+        imageMetadata: { type: "image/webp", width: 1086, height: 1448 },
+        jsonLd: { "@type": "Article", image: "https://example.test/editorial.jpg", name: "A $& B" } },
+      { ...page, path: "/external", image: "https://cdn.example.test/book?id=1&v=2",
+        imageMetadata: { type: "image/jpeg", width: 1200, height: 630 } },
+      { ...page, path: "/unknown", image: "unmeasured.png" },
+      { ...page, path: "/invalid", image: "bad.png",
+        imageMetadata: { type: "text/html", width: -10, height: 1.5 } },
+    ];
+  },
+  home: { image: "replacement.webp" },
+};
 
 const baseStaticOptions =
   homeMode === "override"
@@ -139,7 +164,7 @@ export default defineConfig({
       // Static HTML generation stays off by default so the client-bundle
       // checks keep their original build shape; the static-output check turns
       // it on to prove writeBundle produces the real site files.
-      staticRoutes: staticRoutes ? staticOptionsWithIndexing : false,
+      staticRoutes: staticRoutes ? (homeMode === "share" ? shareOptions : staticOptionsWithIndexing) : false,
     }),
   ],
   build: {

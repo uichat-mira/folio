@@ -642,3 +642,33 @@
   .folio-nav-menu__panel.is-open,
   .folio-mobile-panel.is-open { transform: none; }
 }
+
+/* Static hosts use native disclosure even before enhancement. */
+.folio-header [data-folio-menu] > summary { cursor: pointer; list-style: none; }
+.folio-header [data-folio-menu] > summary::-webkit-details-marker { display: none; }
+.folio-nav-menu[open] > .folio-nav-menu__panel,
+.folio-static-mobile[open] > .folio-mobile-panel {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+.folio-nav-menu > summary::after { content: "⌄"; }
+.folio-mobile-group[open] > summary::after { content: "−"; }
+.folio-mobile-group[open] > .folio-mobile-group__panel { grid-template-rows: 1fr; }
+.folio-static-tools .folio-static-action {
+  padding: 7px 10px;
+  border: 1px solid var(--folio-hairline);
+  border-radius: var(--folio-radius-md);
+  background: var(--folio-canvas);
+  color: var(--folio-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.folio-static-tools .folio-static-action:hover { color: var(--folio-ink); border-color: var(--folio-primary); }
+.folio-static-tools { display: flex; align-items: center; gap: 8px; }
+.folio-static-tools:empty, .folio-static-mobile, .folio-mobile-panel__actions:empty { display: none; }
+@media (max-width: 780px) {
+  .folio-static-mobile { display: block; }
+  .folio-static-tools { display: none; }
+}

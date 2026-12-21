@@ -222,3 +222,16 @@
 .folio-list-pagination [aria-current="page"] {
   font-weight: 600;
 }
+
+/* Keep independent byline links above the stretched title hit area. */
+.folio-entry-meta-link {
+  position: relative;
+  z-index: 1;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.folio-entry-meta-link:hover { color: var(--folio-primary-active); }
+.folio-entry-meta-link:focus-visible { outline: 2px solid var(--folio-primary); outline-offset: 2px; }
+
+/* The row's grid display must not override the host's native group filter. */
+.folio-entry[hidden] { display: none; }

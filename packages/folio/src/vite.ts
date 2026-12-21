@@ -1,3 +1,5 @@
+export { folioStaticHref } from "./core/paths";
+export type { FolioReaderAttributes, FolioReaderBodyOptions, FolioReaderOptions } from "./core/article-reader";
 // Public `@uichat-mira/folio/vite` entry and one of the two tsup inputs.
 //
 // The implementation lives in src/build/vite-adapter.ts (Build/Adapter layer).
@@ -35,3 +37,10 @@ export type {
   FolioStaticTreeNavOptions,
   FolioStaticRoute,
 } from "./build/vite-adapter";
+export { renderFolioStaticHeader, renderFolioStaticFooter } from "./build/static-shell";
+export type { FolioStaticHeaderOptions } from "./build/static-shell";
+export { renderFolioStaticEntryList } from "./build/static-list";
+export type { FolioStaticEntryListOptions } from "./build/static-list";
+export { paginateFolioList } from "./core/list-pagination";
+export type { FolioListPageData, FolioListPageNavigation, FolioListPaginationOptions } from "./core/list-pagination";
+export type { FolioListEntry, FolioListRow, FolioEntryMetaPart, FolioListRowOptions } from "./core/entry-list";

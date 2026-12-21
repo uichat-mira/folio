@@ -6,7 +6,7 @@ import {
   type FolioStaticBuildOptions,
 } from "@uichat-mira/folio/vite";
 import config from "./folio.config";
-import { buildFolioSiteStaticRoutes } from "./src/static-routes";
+import { buildFolioSiteHome } from "./src/static-routes";
 
 // Dedicated preview hosting uses the domain root; GitHub Pages retains /folio/.
 const base = process.env.FOLIO_SITE_BASE ?? resolveGithubPagesBase(process.env.GITHUB_REPOSITORY);
@@ -30,7 +30,7 @@ const staticBuild: FolioStaticBuildOptions = {
     route.path === "/"
       ? "Folio · 内容与门户发布引擎"
       : route.title + " · Folio",
-  routes: buildFolioSiteStaticRoutes,
+  home: buildFolioSiteHome,
   notFound: () => ({
     path: "/404",
     title: "Page not found",

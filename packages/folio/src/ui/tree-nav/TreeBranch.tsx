@@ -1,5 +1,5 @@
+import { RouteLink as Link } from "../RouteLink";
 import { useId, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import type { FolioContentTreeNode } from "../../core/content-tree";
 
 export type FolioTreeExpansionProps = {

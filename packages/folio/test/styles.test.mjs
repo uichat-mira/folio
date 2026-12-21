@@ -3,6 +3,7 @@
 // claims to catch. These tests run against the built `dist/styles.css` (the
 // workspace `npm test` builds first), plus synthetic multi-source manifests and
 // mutated copies of the real stylesheet.
+import postcss from "postcss";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -398,3 +399,50 @@ test("a component rule growing back into content.css fails the ownership gate", 
       "a component rule in content.css must be reported by ownership:content",
     );
   }));
+
+test("scoped entries retain module boundaries and match every public export", () => {
+  const samples = {
+    tokens: "--folio-ink:",
+    header: ".folio-header__wrap",
+    footer: ".folio-footer__inner",
+    reader: ".folio-docs-shell",
+    markdown: ".folio-markdown h1",
+    list: ".folio-entry-number",
+    search: ".folio-search-overlay",
+  };
+  for (const [name, sample] of Object.entries(samples)) {
+    const url = import.meta.resolve("@uichat-mira/folio/styles/" + name + ".css");
+    const css = readFileSync(new URL(url), "utf8");
+    assert.ok(css.includes(sample), name);
+    assert.ok(css.includes(".folio-scope"), name);
+    postcss.parse(css).walkRules((rule) => {
+      for (const selector of rule.selectors) {
+        assert.match(selector, /^(?:\.folio-scope|:where\(\.folio-scope)/);
+        assert.doesNotMatch(selector, /:root|\.folio-(portal|home|hero)/);
+      }
+    });
+    for (const other of Object.values(samples)) {
+      if (other !== sample) assert.ok(!css.includes(other), name + " leaked " + other);
+    }
+  }
+});
+
+test("styles:verify rejects missing, modified and reordered scoped assets", () => {
+  withTempDir((root) => {
+    for (const path of ["package.json", "dist/styles.css", "dist/styles", ...STYLE_SOURCES]) {
+      cpSync(join(packageRoot, path), join(root, path), { recursive: true });
+    }
+    const check = () => verifyStylesheet({ packageRoot: root }).failures.map(({ id }) => id);
+    assert.deepEqual(check(), []);
+    const path = join(root, "dist/styles/reader.css");
+    const original = readFileSync(path, "utf8");
+    rmSync(path);
+    assert.deepEqual(check(), ["scoped-output"]);
+    writeFileSync(path, original + "/* drift */");
+    assert.deepEqual(check(), ["scoped-output"]);
+    const split = original.indexOf("/* Documentation structure shell */");
+    assert.ok(split > 0);
+    writeFileSync(path, original.slice(split) + original.slice(0, split));
+    assert.deepEqual(check(), ["scoped-output"]);
+  });
+});

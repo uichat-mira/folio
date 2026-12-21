@@ -31,6 +31,7 @@
 // Workbox always builds the worker from the final artifact set. The
 // `folio:pwa-validate` hook then re-reads the emitted manifest and worker and
 // fails the build if the deployment contract was violated.
+import { normalizeBasePath, normalizeRoutePath } from "../core/paths";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -137,9 +138,7 @@ function fail(message: string): never {
 
 /** Normalize a deployment path to a leading and trailing slash form. */
 function normalizePathPrefix(value: string): string {
-  const withLeading = value.startsWith("/") ? value : `/${value}`;
-  const collapsed = withLeading.replace(/\/{2,}/g, "/");
-  return collapsed.endsWith("/") ? collapsed : `${collapsed}/`;
+  return normalizeBasePath(normalizeRoutePath(value));
 }
 
 function validateIcons(icons: FolioPwaIcon[]): void {

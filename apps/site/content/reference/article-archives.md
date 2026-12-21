@@ -220,7 +220,7 @@ const group = findFolioArticleArchiveGroup(index, "category", decodeURIComponent
 
 ## 官方站示例
 
-官方站的 `/blogs` 集合设置了 `archive: true`，因此 `apps/site` 的构建里同时存在分类与标签归档页；它用 Core 索引自行渲染静态 route，并让 React 使用同一份分组结果。参考实现的代码在 `apps/site/src/archive.ts` 与 `apps/site/src/static-routes.ts`。
+官方站在 `apps/site/folio.config.ts` 中为 `/blogs` 启用了 `archive: true`。Folio 从同一份文章索引生成静态归档页和 React 路由，站点无需自行分组或拼接链接。
 
 ## 相关文档
 

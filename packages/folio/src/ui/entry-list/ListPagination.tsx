@@ -1,4 +1,4 @@
-import type { FolioListPageNavigation } from "./pagination";
+import type { FolioListPageNavigation } from "../../core/list-pagination";
 
 export type FolioListPaginationProps = {
   page: FolioListPageNavigation;

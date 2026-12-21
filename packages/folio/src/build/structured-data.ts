@@ -13,7 +13,7 @@
 // file mtimes, and never renders HTML. `static.ts` stays the only caller; these
 // helpers are intentionally not re-exported from the package entries.
 import { normalizeFolioDate } from "../core/dates";
-import { normalizeStaticRoute } from "../static-output";
+import { normalizeRoutePath } from "../core/paths";
 import type { FolioAuthor, FolioConfig, FolioDoc } from "../types";
 import type { FolioStaticBuildContext, FolioStaticRoute } from "../static";
 
@@ -162,12 +162,12 @@ export function defaultFolioJsonLd(
   const doc = route.doc;
 
   if (!doc) {
-    const routePath = normalizeStaticRoute(route.path);
+    const routePath = normalizeRoutePath(route.path);
     if (routePath === "/") {
       return websiteJsonLd(context.config, canonical, context.config.description);
     }
     const isCollection = (context.config.collections ?? []).some(
-      (collection) => normalizeStaticRoute(collection.path) === routePath,
+      (collection) => normalizeRoutePath(collection.path) === routePath,
     );
     if (isCollection) {
       const jsonLd: JsonLdObject = {
