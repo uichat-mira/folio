@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { RouteLink as Link } from "../RouteLink";
 import type { FolioPageNavNeighbors } from "../../types";
 
 export type FolioPageNavProps = FolioPageNavNeighbors & {

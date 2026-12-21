@@ -1,3 +1,4 @@
+import { normalizeRoutePath } from "./paths";
 import type { FolioDoc } from "../types";
 
 /** A hierarchy derived from content routes. No doc means a directory with
@@ -25,8 +26,7 @@ export type FolioContentTreeOptions = {
 };
 
 function normalizedPath(path: string): string {
-  const parts = path.replace(/\\/g, "/").split("/").filter(Boolean);
-  return parts.length ? "/" + parts.join("/") : "/";
+  return normalizeRoutePath(path.replace(/\\/g, "/"));
 }
 
 function segmentTitle(segment: string): string {

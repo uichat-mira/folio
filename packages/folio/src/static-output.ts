@@ -5,6 +5,7 @@ import {
   realpathSync,
   writeFileSync,
 } from "node:fs";
+import { normalizeRoutePath } from "./core/paths";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 
 // The static writer owns the single "route -> file" safety invariant: every
@@ -22,11 +23,6 @@ export type FolioStaticOutputRoute = {
   path: string;
   title: string;
 };
-
-export function normalizeStaticRoute(path: string): string {
-  const normalized = `/${path}`.replace(/\/{2,}/g, "/");
-  return normalized.length > 1 ? normalized.replace(/\/+$/, "") : normalized;
-}
 
 function routePathError(path: string, outDir: string, reason: string): Error {
   return new Error(
@@ -154,18 +150,28 @@ function resolveStaticTarget(
   return target;
 }
 
-function routeOutputTarget(
-  path: string,
-  route: string,
-  root: string,
-): string {
-  const relativeTarget =
-    route === "/" ? "index.html" : `${route.slice(1)}/index.html`;
-  return resolveStaticTarget(
+export function routeOutputName(path: string, trailingSlash = false): string {
+  const route = normalizeRoutePath(path);
+  return route === "/" ? "index.html" : route.slice(1) + (trailingSlash ? "/index.html" : ".html");
+}
+
+function routeOutputTarget(path: string, route: string, root: string, trailingSlash: boolean): string {
+  const relativeTarget = routeOutputName(route, trailingSlash);
+  // Validate the original segments before adding .html, which could hide "..".
+  const invalid = route.split("/").find(isTraversalSegment);
+  if (invalid) {
+    throw routePathError(path, root, "path segment " + JSON.stringify(invalid) + " escapes the output directory");
+  }
+  const target = resolveStaticTarget(
     (reason) => routePathError(path, root, reason),
     root,
     relativeTarget,
   );
+  const name = relative(root, target);
+  if (route !== "/" && /^(index|404)\.html$/i.test(name) && !trailingSlash) {
+    throw routePathError(path, root, "reserved output " + name);
+  }
+  return target;
 }
 
 // Validates every route destination before writing any of them, rejects
@@ -176,6 +182,7 @@ export function writeFolioStaticOutputs<T extends FolioStaticOutputRoute>(
   outDir: string,
   routes: readonly T[],
   render: (route: T) => string,
+  trailingSlash = false,
 ): T[] {
   const root = resolve(outDir);
 
@@ -183,7 +190,7 @@ export function writeFolioStaticOutputs<T extends FolioStaticOutputRoute>(
   // overwrite the first page when two paths normalized to the same key.
   const seen = new Map<string, T>();
   const normalizedRoutes = routes.map((route) => {
-    const path = normalizeStaticRoute(route.path);
+    const path = normalizeRoutePath(route.path);
     const previous = seen.get(path);
     if (previous) {
       throw new Error(
@@ -199,7 +206,7 @@ export function writeFolioStaticOutputs<T extends FolioStaticOutputRoute>(
   const outputs = normalizedRoutes.map((route, index) => ({
     route,
     source: routes[index],
-    target: routeOutputTarget(routes[index].path, route.path, root),
+    target: routeOutputTarget(routes[index].path, route.path, root, trailingSlash),
   }));
 
   // Different URL strings can still resolve to the same file (e.g. /guide
@@ -214,6 +221,14 @@ export function writeFolioStaticOutputs<T extends FolioStaticOutputRoute>(
       );
     }
     seenTargets.set(key, source);
+  }
+
+  // A file output cannot also be a parent directory of a second page.
+  for (const { source, target } of outputs) {
+    for (let dir = dirname(target); isInsideOutDir(root, dir); dir = dirname(dir)) {
+      const owner = seenTargets.get(comparablePath(dir));
+      if (owner) throw routePathError(source.path, root, "file conflicts with parent route " + owner.path);
+    }
   }
 
   for (const { route, target } of outputs) {

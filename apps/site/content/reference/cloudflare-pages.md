@@ -27,7 +27,7 @@ Build output: dist
 Publisher: GitHub Actions + Wrangler Direct Upload
 ```
 
-Folio 只负责产出可部署文件：route 目录 `index.html`、`404.html`、`sitemap.xml`、`robots.txt`、canonical / social metadata / JSON-LD，以及在启用时由 dev 源码生成的 RSS/Atom 与 PWA 文件。
+Folio 只负责产出可部署文件：首页 `index.html`、页面 `<route>.html`、`404.html`、`sitemap.xml`、`robots.txt`、canonical / social metadata / JSON-LD，以及在启用时由 dev 源码生成的 RSS/Atom 与 PWA 文件。
 
 Cloudflare project、DNS、production branch、访问策略、smoke 与回滚规则属于 consumer 的部署治理，不在 Folio 的公开契约里。
 

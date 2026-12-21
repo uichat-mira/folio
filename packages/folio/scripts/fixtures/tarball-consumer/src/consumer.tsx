@@ -172,6 +172,8 @@ const dateSources: FolioDateSources = {
 const fabricatedDateSource: FolioDateSource = "file-mtime";
 
 const staticHome: FolioStaticHomeOverride = ({ base }) => ({
+  image: "cover.webp",
+  imageMetadata: { type: "image/webp", width: 1086, height: 1448 },
   body: '<main><a href="' + base + 'docs/intro/">Intro</a></main>',
 });
 const pluginOptions: FolioPluginOptions = {

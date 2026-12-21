@@ -1,5 +1,15 @@
 /* Search */
+.folio-search-overlay:not([open]) { display: none; }
+.folio-search-overlay::backdrop { background: transparent; }
 .folio-search-overlay {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: var(--folio-ink);
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -12,7 +22,9 @@
 
 .folio-search-dialog {
   width: min(680px, 100%);
-  overflow: hidden;
+  box-sizing: border-box;
+  max-height: 100%;
+  overflow: auto;
   border: 1px solid var(--folio-hairline);
   border-radius: var(--folio-radius-xl);
   background: var(--folio-canvas);
@@ -29,13 +41,33 @@
   border-bottom: 1px solid var(--folio-hairline);
 }
 
-.folio-search-input-wrap svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: var(--folio-muted);
-  stroke-width: 1.8;
+.folio-search-lens {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--folio-muted);
+  border-radius: 50%;
+  position: relative;
 }
+.folio-search-lens::after {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  right: -6px;
+  width: 8px;
+  height: 2px;
+  transform: rotate(45deg);
+  background: var(--folio-muted);
+}
+.folio-search-empty:empty { display: none; }
+.folio-search-action {
+  width: 100%;
+  color: var(--folio-ink);
+  background: transparent;
+  border: 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+.folio-search-results strong, .folio-search-results span { overflow-wrap: anywhere; }
 
 .folio-search-input-wrap input {
   min-width: 0;
@@ -43,7 +75,7 @@
   outline: 0;
   background: transparent;
   color: var(--folio-ink);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .folio-search-input-wrap button {
@@ -51,7 +83,9 @@
   background: transparent;
   color: var(--folio-muted);
   cursor: pointer;
-  font: 11px var(--folio-font-mono);
+  min-height: 44px;
+  min-width: 44px;
+  font: inherit;
 }
 
 .folio-search-results {

@@ -1,4 +1,4 @@
-// Deterministic CSS aggregation for the single public stylesheet entry
+// Deterministic CSS aggregation for the whole-site stylesheet entry
 // (FOL-020, Issue #111).
 //
 // `dist/styles.css` is produced by concatenating `styles/manifest.mjs` in
@@ -10,7 +10,8 @@
 // to the manifest order.
 //
 // Adding a component stylesheet is therefore a manifest entry, never an
-// `@import` and never a new toolchain.
+// `@import` in the output.
+import { scopedStyles } from "./scoped-styles.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -92,30 +93,20 @@ export function aggregateStyles({
   return { css, sources: resolved };
 }
 
-/**
- * Write the aggregated stylesheet to `dist/styles.css` (or another out file).
- *
- * @param {object} [options]
- * @param {string} [options.packageRoot]
- * @param {string} [options.outFile] package-relative output path
- * @param {string[]} [options.sources]
- */
-export function writeAggregatedStyles({
-  packageRoot: root = packageRoot,
-  outFile = DEFAULT_OUT_FILE,
-  sources = STYLE_SOURCES,
-} = {}) {
-  const { css, sources: resolved } = aggregateStyles({
-    packageRoot: root,
-    sources,
-  });
-  const target = resolve(root, outFile);
-  mkdirSync(dirname(target), { recursive: true });
+/** Generate all public entries from the same source snapshot. */
+export function buildStyles() {
+  const { css, sources } = aggregateStyles();
+  const entries = scopedStyles(sources);
+  const target = resolve(packageRoot, DEFAULT_OUT_FILE);
+  mkdirSync(resolve(packageRoot, "dist/styles"), { recursive: true });
   writeFileSync(target, css);
+  for (const [path, content] of entries) {
+    writeFileSync(resolve(packageRoot, "dist", path), content);
+  }
   return {
     target,
     bytes: Buffer.byteLength(css),
-    sources: resolved.map((source) => source.relative),
+    sources: sources.map((source) => source.relative),
   };
 }
 
@@ -123,7 +114,7 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  const result = writeAggregatedStyles();
+  const result = buildStyles();
   const relativeTarget = result.target.slice(packageRoot.length + 1);
   console.log(
     `aggregated ${result.sources.length} CSS source(s) into ${relativeTarget.replace(/\\/g, "/")}: ${result.bytes} bytes`,

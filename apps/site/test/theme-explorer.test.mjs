@@ -58,7 +58,7 @@ test("FOL-053: public template + native Markdown consumer in current homepage, n
   assert.match(explorerSource, /<FolioHome config=\{config\} docs=\{docs\} template=\{template\} as="div"\s*\/>/);
   assert.match(explorerSource, /<FolioMarkdown source=\{markdownSource\}/);
   assert.doesNotMatch(explorerSource, /<main|hljs\.highlight|dangerouslySetInnerHTML/);
-  assert.match(homeSource, /<ThemeExplorerGate docs=\{docs\}\s*\/>/);
+  assert.match(homeSource, /<ThemeExplorerGate\s*\/>/);
   assert.match(homeSource, /<main className="folio-portal-home"/);
 });
 
@@ -67,7 +67,7 @@ test("FOL-053: static and first React paint are readable without inactive contro
   assert.match(explorerSource, /window\.matchMedia\("\(min-width: 701px\)"\)/);
   assert.match(explorerSource, /media\.addEventListener\("change", update\)/);
   assert.match(explorerSource, /media\.removeEventListener\("change", update\)/);
-  assert.match(explorerSource, /return desktop \? <ThemeExplorer docs=\{docs\} \/> : null/);
+  assert.match(explorerSource, /return desktop \? <ThemeExplorer \/> : null/);
   assert.match(homeSource, /portal-design-card--type/);
   assert.match(homeSource, /portal-design-card--color/);
   assert.match(homeSource, /portal-design-card--ui/);

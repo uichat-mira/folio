@@ -75,7 +75,7 @@ test("default static document output keeps the nested tree, base links and real 
     writeFileSync(resolve(out,"index.html"),
       '<!doctype html><html><head><title>Folio</title></head><body><div id="root"></div></body></html>');
     const context={
-      config:{title:"Folio",description:"A document publication",siteUrl:"https://example.com/folio"},
+      config:{trailingSlash:true,title:"Folio",description:"A document publication",siteUrl:"https://example.com/folio"},
       docs,roots:["projects"],base:"/folio/",outDir:out,
     };
     writeFolioStaticSite(context);
@@ -133,7 +133,7 @@ test("noncollapsible tree never hides unrelated authored descendants",()=>{
 });
 
 test("React and static document trees share nesting markup and link targets",()=>{
-  const context={docs,roots:[],base:"/folio/",outDir:"",config:{title:"Folio",description:""}};
+  const context={docs,roots:[],base:"/folio/",outDir:"",config:{trailingSlash:true,title:"Folio",description:""}};
   const react=renderTree(essay);
   const staticNav=renderFolioStaticTreeNav(context,essay);
   for(const html of [react,staticNav]){

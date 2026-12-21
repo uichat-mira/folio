@@ -1,3 +1,5 @@
+export { folioNavHref, folioStaticHref, normalizeBasePath } from "./core/paths";
+export type { FolioReaderAttributes, FolioReaderBodyOptions, FolioReaderOptions } from "./core/article-reader";
 export { FolioApp } from "./app";
 export { FolioArticleReader } from "./ui/article-reader";
 export type { FolioArticleReaderProps } from "./ui/article-reader";
@@ -6,13 +8,14 @@ export { FolioEntryList } from "./ui/entry-list/EntryList";
 export { FolioListPage } from "./ui/entry-list/ListPage";
 export { FolioListPagination } from "./ui/entry-list/ListPagination";
 export type { FolioListPaginationProps } from "./ui/entry-list/ListPagination";
-export { paginateFolioList } from "./ui/entry-list/pagination";
-export type { FolioListPageData, FolioListPageNavigation, FolioListPaginationOptions } from "./ui/entry-list/pagination";
-export type { FolioListEntry, FolioListRow, FolioEntryListProps, FolioEntryTagLink } from "./ui/entry-list/EntryList";
+export { paginateFolioList } from "./core/list-pagination";
+export type { FolioListPageData, FolioListPageNavigation, FolioListPaginationOptions } from "./core/list-pagination";
+export type { FolioListEntry, FolioListRow, FolioEntryListProps, FolioEntryTagLink, FolioEntryMetaPart, FolioListRowOptions } from "./core/entry-list";
 export type { FolioListPageProps } from "./ui/entry-list/ListPage";
 export type { FolioHomeProps } from "./ui/home/FolioHome";
-export { useFolioAppearance } from "./ui/appearance-react";
-export type { FolioAppearanceController } from "./ui/appearance-react";
+export { FolioAppearanceProvider, useFolioAppearance } from "./ui/appearance-react";
+export { createFolioAppearanceStore } from "./ui/appearance-store";
+export type { FolioAppearanceController, FolioAppearanceOptions } from "./ui/appearance-store";
 export { resolveFolioReaderKind, shouldShowFolioPageFooter } from "./ui/page-presentation";
 export type { FolioReaderKind } from "./ui/page-presentation";
 export { FolioHeader } from "./ui/header";
@@ -56,6 +59,8 @@ export type {
 } from "./core/pwa-update";
 export { normalizeFolioCollectionPath, selectFolioCollectionDocs, folioCollectionIndexes, assertNoFolioCollectionConflicts } from "./core/collection-index";
 export type { FolioCollectionIndex } from "./core/collection-index";
+export { buildFolioArticleArchiveModel, folioArticleArchiveRoutePath } from "./core/archive-routes";
+export type { FolioArticleArchiveModel, FolioArticleArchiveCollection, FolioArticleArchiveRoute } from "./core/archive-routes";
 // FOL-040: Article category/tag archives are pure Core data. The index builder
 // groups the caller's own FolioDoc[]; archive page rendering stays in the
 // Build/UI layers.
@@ -74,7 +79,6 @@ export { resolveFolioHome } from "./core/home";
 export { resolveFolioAppearance, resolveFolioCodePalette } from "./core/appearance";
 export type { FolioResolvedAppearance } from "./core/appearance";
 export {
-  folioNavHref,
   isFolioNavItemActive,
   groupEntries,
   resolveFolioNavigation,
@@ -103,7 +107,6 @@ export type { FolioContentTree, FolioContentTreeNode, FolioContentTreeOptions } 
 export type { FolioDocCollection, FolioDocSection, FolioDocStructure } from "./core/docs-structure";
 export {
   defineFolioConfig,
-  normalizeBasePath,
   resolveGithubPagesBase,
 } from "./core/config";
 export {

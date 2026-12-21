@@ -1,7 +1,7 @@
 import { FolioEntryList, type FolioEntryListProps } from "./EntryList";
 
 import { FolioListPagination } from "./ListPagination";
-import { paginateFolioList, type FolioListPaginationOptions } from "./pagination";
+import { paginateFolioList, type FolioListPaginationOptions } from "../../core/list-pagination";
 
 export type FolioListPageProps = FolioEntryListProps & {
   title: string;

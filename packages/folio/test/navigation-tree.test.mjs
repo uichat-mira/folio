@@ -52,7 +52,7 @@ test("an authored section does not repeat its sole un-authored route folder",()=
   assert.equal(getFolioNavigationNeighbors(tree,principles.path).next.path,tokens.path);
 
   const staticHtml=renderFolioStaticTreeNav({
-    docs:refs,base:"/folio/",config:{title:"Folio"},roots:[],outDir:"",
+    docs:refs,base:"/folio/",config:{trailingSlash:true,title:"Folio"},roots:[],outDir:"",
   },principles);
   assert.match(staticHtml,/<h2>设计<\/h2>/);
   assert.match(staticHtml,/href="\/folio\/reference\/design\/principles\/"/);
@@ -64,7 +64,7 @@ test("an authored section does not repeat its sole un-authored route folder",()=
 });
 
 test("static document navigation renders nested links, section labels and one active route",()=>{
-  const context={docs:source,base:"/folio/",config:{title:"Folio"},roots:[],outDir:""};
+  const context={docs:source,base:"/folio/",config:{trailingSlash:true,title:"Folio"},roots:[],outDir:""};
   for (const current of [overview,componentSlots]) {
     const html=renderFolioStaticTreeNav(context,current);
     assert.match(html,/class="folio-tree-nav__section"/);
@@ -126,7 +126,7 @@ test("missing authored parents never become fake links in the reading sidebar",(
   const all=JSON.stringify(tree.roots);
   assert.match(all,/reference\/deep\/unknown\/leaf/);
   assert.match(all,/"path":"\/reference\/deep\/unknown","title":"unknown"/);
-  const context={docs:[...source,child],base:"/folio/",config:{title:"Folio"},roots:[],outDir:""};
+  const context={docs:[...source,child],base:"/folio/",config:{trailingSlash:true,title:"Folio"},roots:[],outDir:""};
   assert.doesNotMatch(renderFolioStaticTreeNav(context,child),/href="\/folio\/reference\/deep\/unknown\/"/);
 });
 
@@ -142,7 +142,7 @@ test("authored orders above 99 are retained without clipping or fake project gro
 });
 
 test("static navigation can consume the same ordered explicit tree as React", () => {
-  const context={docs:source,base:"/folio/",config:{title:"Folio"},roots:[],outDir:""};
+  const context={docs:source,base:"/folio/",config:{trailingSlash:true,title:"Folio"},roots:[],outDir:""};
   const node=(d)=>({path:d.path,title:d.title,doc:d,children:[]});
   const tree={rootPath:"/reference",roots:[node(overview),{
     kind:"section",path:"section:chosen",title:"编辑顺序",children:[node(vite),node(deploy)],

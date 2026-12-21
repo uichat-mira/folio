@@ -104,7 +104,7 @@ const pagerHtml = renderFolioStaticPageNav(context, currentDoc);
 ~~~
 
 - 静态函数同样通过 `buildFolioNavigationTree()` + `getFolioNavigationNeighbors()` 计算默认顺序，并输出与 React 相同的 `folio-page-nav__previous` / `folio-page-nav__next` 结构。
-- 链接由 `context.base` 与路由拼成静态站路径（通常带尾斜杠），而不是 React Router 的 `basename`。
+- 链接由 `context.base` 与路由拼成静态站路径（尾斜杠由 `config.trailingSlash` 决定），而不是 React Router 的 `basename`。
 - 静态函数不接受 `pageNeighbors` 覆写，也没有“激活态”或交互脚本；需要自定义顺序时，消费站必须自己生成静态分页 HTML。
 - 静态标题使用构建层转义，不暴露原始 Markup。
 

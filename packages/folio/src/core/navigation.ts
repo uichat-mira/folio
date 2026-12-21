@@ -1,3 +1,4 @@
+import { navigationPath, pageHref } from "./paths";
 import type {
   FolioDoc,
   FolioNavigationChild,
@@ -65,14 +66,6 @@ export type FolioNavMenuItem = {
 
 export type FolioResolvedNavItem = FolioNavLinkItem | FolioNavMenuItem;
 
-/**
- * Normalize a document path for comparison and for `Link to=`. The root keeps
- * its trailing slash because `fol.io/` and `fol.io` are the same route.
- */
-export function folioNavHref(path: string): string {
-  return path === "/" ? "/" : path.replace(/\/$/, "");
-}
-
 /** Normalize configured extra match prefixes, dropping blanks and duplicates. */
 function resolveActiveMatch(
   item: FolioNavigationItem,
@@ -89,7 +82,7 @@ function resolveActiveMatch(
   if (!Array.isArray(item.activeMatch)) return prefixes;
   for (const value of item.activeMatch) {
     if (typeof value !== "string" || !value.trim()) continue;
-    const prefix = folioNavHref(value.trim());
+    const prefix = navigationPath(value.trim());
     if (seen.has(prefix)) continue;
     seen.add(prefix);
     prefixes.push(prefix);
@@ -108,10 +101,11 @@ function resolveActiveMatch(
 function resolveNavigationDestination(
   item: FolioNavigationItem,
   docs: readonly FolioDoc[],
+  formatHref: typeof pageHref,
 ): { href: string; collectionRoot?: string } | undefined {
   const explicitHref =
     typeof item.href === "string" && item.href.trim()
-      ? folioNavHref(item.href.trim())
+      ? formatHref(item.href.trim())
       : undefined;
   const collection =
     typeof item.collection === "string" && item.collection.trim()
@@ -122,17 +116,17 @@ function resolveNavigationDestination(
     return explicitHref ? { href: explicitHref } : undefined;
   }
 
-  const collectionRoot = folioNavHref(collection);
   const entries = selectFolioCollectionDocs(docs, collection);
   const first = entries.find((doc) => doc.type === "doc") ?? entries[0];
   return {
-    href: explicitHref ?? folioNavHref(first?.path ?? collection),
-    collectionRoot,
+    href: explicitHref ?? formatHref(first?.path ?? collection, "route"),
+    collectionRoot: collection,
   };
 }
 
 function resolveEntries(
   children: readonly FolioNavigationChild[] | undefined,
+  formatHref: typeof pageHref,
 ): FolioNavMenuEntry[] {
   if (!Array.isArray(children)) return [];
 
@@ -146,7 +140,7 @@ function resolveEntries(
     if (!label || !href) continue;
     entries.push({
       label,
-      href: folioNavHref(href),
+      href: formatHref(href),
       icon: typeof child.icon === "string" && child.icon ? child.icon : undefined,
       description:
         typeof child.description === "string" && child.description.trim()
@@ -195,8 +189,20 @@ function resolvePanel(
 export function resolveFolioNavigation(
   items: readonly FolioNavigationItem[] | undefined,
   docs: readonly FolioDoc[] = [],
+  trailingSlash = false,
 ): FolioResolvedNavItem[] {
   if (!Array.isArray(items)) return [];
+
+  // A dotted document slug can look like an asset. Only directory mode
+  // needs the distinction, and only when a dotted link is actually present.
+  let documentPaths: Set<string> | undefined;
+  const formatHref: typeof pageHref = (value, kind) => {
+    if (trailingSlash && !kind && value.startsWith("/") && value.includes(".")) {
+      documentPaths ??= new Set(docs.map(doc => navigationPath(doc.path)));
+      if (documentPaths.has(navigationPath(value))) kind = "route";
+    }
+    return pageHref(value, kind, trailingSlash);
+  };
 
   const resolved: FolioResolvedNavItem[] = [];
   for (const item of items) {
@@ -204,12 +210,12 @@ export function resolveFolioNavigation(
     const label = item.label.trim();
     if (!label) continue;
 
-    const destination = resolveNavigationDestination(item, docs);
+    const destination = resolveNavigationDestination(item, docs, formatHref);
     if (!destination) continue;
     const { href, collectionRoot } = destination;
 
-    const activeMatch = resolveActiveMatch(item, href, collectionRoot);
-    const entries = resolveEntries(item.children);
+    const activeMatch = resolveActiveMatch(item, navigationPath(href), collectionRoot);
+    const entries = resolveEntries(item.children, formatHref);
     if (entries.length === 0) {
       resolved.push({ kind: "link", label, href, activeMatch });
       continue;
@@ -287,9 +293,12 @@ export function isFolioNavItemActive(
   item: FolioResolvedNavItem,
   pathname: string,
 ): boolean {
-  const current = folioNavHref(pathname);
-  const matches = (href: string) =>
-    current === href || (href !== "/" && current.startsWith(`${href}/`));
+  const current = navigationPath(pathname);
+  const matches = (path: string) => {
+    const href = navigationPath(path);
+    if (!href) return false;
+    return current === href || (href !== "/" && current.startsWith(href + "/"));
+  };
 
   if (matches(item.href)) return true;
   // A consumer may build a resolved item by hand; treat a missing list as empty

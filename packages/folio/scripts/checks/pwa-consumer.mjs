@@ -219,9 +219,9 @@ function verifyDeployment(stage, distDir, base, expectedTitle, log) {
   // carry the deployment base so a subpath install still resolves it.
   const pages = [
     "index.html",
-    join("blogs", "index.html"),
-    join("blogs", "first-post", "index.html"),
-    join("docs", "hello", "index.html"),
+    "blogs.html",
+    join("blogs", "first-post.html"),
+    join("docs", "hello.html"),
     "404.html",
   ];
   for (const relative of pages) {
@@ -252,7 +252,7 @@ function verifyDeployment(stage, distDir, base, expectedTitle, log) {
   );
   check(
     stage,
-    readText(stage, join(distDir, join("docs", "hello", "index.html")), "document page").includes(
+    readText(stage, join(distDir, join("docs", "hello.html")), "document page").includes(
       "PWA consumer fixture",
     ),
     "the document page does not carry the prerendered Markdown",
@@ -350,7 +350,7 @@ export function verifyPwaConsumer({ consumerDir, fixtureDir, log }) {
   );
   check(
     "pwa:content",
-    readText("pwa:content", join(contentDirV2, "docs", "hello", "index.html"), "document page").includes(
+    readText("pwa:content", join(contentDirV2, "docs", "hello.html"), "document page").includes(
       contentOnlyMarker,
     ),
     "the rebuilt document page does not carry the new Markdown marker",
@@ -436,7 +436,7 @@ export function verifyPwaConsumer({ consumerDir, fixtureDir, log }) {
   // Workbox, so Folio cannot inspect its output at config time. This proves the
   // *published* package rejects the injected page on the emitted worker: a
   // directory URL, an encoded URL and a direct .html URL all have to fail.
-  for (const injected of ["blogs/first-post/", "docs%2Fhello%2F", "docs/hello/index.html"]) {
+  for (const injected of ["blogs/first-post", "docs/hello.html", "blogs/first-post/", "docs%2Fhello%2F", "docs/hello/index.html"]) {
     let failure;
     try {
       runBuild(viteCli, appDir, {
@@ -489,7 +489,7 @@ export function verifyPwaConsumer({ consumerDir, fixtureDir, log }) {
   );
   check(
     "pwa:off",
-    existsSync(join(offDir, "docs", "hello", "index.html")),
+    existsSync(join(offDir, "docs", "hello.html")),
     "disable: true broke static route generation",
   );
   log("[pwa:off]   ok  disable: true emits no PWA output and keeps the static site");

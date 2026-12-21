@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
+import { STYLE_ENTRIES } from "../styles/manifest.mjs";
 import { verifyStylesheet } from "./verify-styles.mjs";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -61,10 +62,15 @@ const required = [
   "LICENSE",
   "dist/index.js",
   "dist/index.d.ts",
+  "dist/ui/search.js",
+  "dist/ui/search.d.ts",
+  "dist/ui/shell.js",
+  "dist/ui/shell.d.ts",
   "dist/vite.js",
   "dist/vite.d.ts",
   "dist/virtual.d.ts",
   "dist/styles.css",
+  ...Object.keys(STYLE_ENTRIES).map((name) => "dist/styles/" + name + ".css"),
   // FOL-039: the optional PWA entries. They must ship, but nothing else may
   // acquire PWA behavior implicitly.
   "dist/pwa.js",

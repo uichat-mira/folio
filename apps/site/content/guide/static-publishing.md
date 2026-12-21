@@ -30,17 +30,17 @@ content/*.md
 
 ## 当前官方站会生成什么
 
-官方站 `apps/site` 使用自定义 `staticRoutes.routes`，代表性产物包括：
+官方站 `apps/site` 通过 `staticRoutes.home` 自定义首页，使用 `notFound` 定制错误页。其余内容由 Folio 默认渲染，代表性产物包括：
 
 ```text
 apps/site/dist/
 ├── index.html
-├── guide/introduction/index.html
-├── reference/site/index.html
-├── blogs/why-folio/index.html
-├── blogs/category/工程实践/index.html     # FOL-041 归档 route
-├── blogs/tag/folio/index.html             # FOL-041 归档 route
-├── about/index.html
+├── guide/introduction.html
+├── reference/site.html
+├── blogs/why-folio.html
+├── blogs/category/工程实践.html     # FOL-041 归档 route
+├── blogs/tag/folio.html             # FOL-041 归档 route
+├── about.html
 ├── 404.html
 ├── sitemap.xml
 ├── robots.txt
@@ -86,7 +86,7 @@ https://uichat-mira.github.io/folio/
 const base = resolveGithubPagesBase(process.env.GITHUB_REPOSITORY);
 ```
 
-静态目录 URL 带尾斜杠（`/folio/guide/introduction/`），React Router 路由不带（`/guide/introduction`）。GitHub Pages 会把无斜杠请求 301 到斜杠形式，所以两种写法都能到达；这是目录索引与 SPA 路由的表示差异，不是链接缺陷。
+Folio 0.6.0 默认将 `/guide/introduction` 写为 `guide/introduction.html`。部署在 `/folio/` 时，静态链接与 React 链接都指向 `/folio/guide/introduction`。需要目录式输出时，在站点配置中设 `trailingSlash: true`。
 
 同一套构建也支持根路径：官方站的 Cloudflare 预览用 `FOLIO_SITE_BASE=/` 构建，因此 route、canonical、sitemap 与内部链接都指向根域。base 取错时，链接和资源会整体错位，而不是“只影响样式”。
 
@@ -111,7 +111,7 @@ Folio 只产出可部署静态文件；平台选择不反向进入 runtime：
 
 库默认的 `staticRoutes: true` 会为文档页输出侧边栏、页内目录和上一篇/下一篇，链接都指向真实生成的 HTML。
 
-官方站使用自定义 `staticRoutes.routes`：文档页同样输出侧边栏、页内目录和上一篇/下一篇；但站点顶栏导航是 React 特性，静态页面不包含它。自定义 route 的正文标记由站点自己组合，因此“无 JS 可读”是站点责任，不是库自动保证。
+官方站使用默认文档布局。关闭 JavaScript 后，读者仍可使用侧边栏、移动菜单、页内目录和上一篇／下一篇链接。站点顶栏由 React 渲染。
 
 ## 只覆写首页
 

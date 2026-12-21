@@ -77,6 +77,7 @@ function makeContext(
   { base = "/moyu/", siteUrl = SITE_URL, docs = [] } = {},
 ) {
   const config = {
+    trailingSlash: true,
     title: "Preview Site",
     description: "Preview documentation",
     collections: [{ path: "/notes", title: "Notes" }],

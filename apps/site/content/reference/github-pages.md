@@ -65,11 +65,11 @@ Folio 的 route、canonical、`sitemap.xml`、`robots.txt`、feed 与 asset URL 
 
 ```text
 https://uichat-mira.github.io/folio/
-https://uichat-mira.github.io/folio/guide/introduction/
+https://uichat-mira.github.io/folio/guide/introduction
 https://uichat-mira.github.io/folio/sitemap.xml
 ```
 
-静态目录 URL 带尾斜杠；GitHub Pages 会把无斜杠请求 301 到斜杠形式。React Router 路由不带尾斜杠，这只是两种表示的差异。
+GitHub Pages 可直接在 `/folio/guide/introduction` 提供 `guide/introduction.html`。已有站点升级时，旧的 `/folio/guide/introduction/` 可能返回 404。需要继续支持这些地址时，请先设置 `trailingSlash: true`，完成迁移安排后再切换。
 
 ## 静态产物
 
@@ -77,7 +77,7 @@ https://uichat-mira.github.io/folio/sitemap.xml
 
 ```text
 index.html
-<route>/index.html
+<route>.html
 404.html
 sitemap.xml        # 需要 config.siteUrl 且 sitemap !== false
 robots.txt         # 需要 config.siteUrl 且 robots !== false

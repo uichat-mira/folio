@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { statSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveGithubPagesBase } from "@uichat-mira/folio";
@@ -10,7 +10,7 @@ const content = resolve(site, "content");
 const base = process.env.FOLIO_SITE_BASE ?? resolveGithubPagesBase(process.env.GITHUB_REPOSITORY);
 const baseSegments = base.split("/").filter(Boolean);
 const basePath = baseSegments.length ? "/" + baseSegments.join("/") + "/" : "/";
-const routeFile = (route) => route === "/" ? join(dist, "index.html") : join(dist, route.slice(1), "index.html");
+const routeFile = (route) => route === "/" ? join(dist, "index.html") : join(dist, route.slice(1) + ".html");
 
 function page(route) {
   const file = routeFile(route);
@@ -33,7 +33,8 @@ const tag = page("/blogs/tag/folio");
 const notFound = readFileSync(join(dist, "404.html"), "utf8");
 const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");
 
-assert.match(about, /folio-prerender--page/);
+assert.match(about, /<main class="folio-prerender"><h1>关于 Folio<\/h1>/);
+assert.match(home, /"@type":\s*"SoftwareSourceCode"/);
 assert.match(about, /<article class="folio-markdown">/);
 assert.match(about, /Git-native/);
 assert.match(home, /\/about/);
@@ -44,6 +45,7 @@ assert.match(designTokens, /class="design-ref-fallback"/);
 assert.doesNotMatch(designPrinciples, /<select[^>]*design-ref/i);
 assert.doesNotMatch(designTokens, /<select[^>]*design-ref/i);
 for(const [label, html] of [["Guide",guide],["Reference",reference],["Components",component]]) {
+  assert.match(html, /folio-static-doc-menu/, label + " lost its script-free mobile menu");
   assert.match(html, /folio-docs-shell/, label + " lost the reading shell");
   assert.match(html, /folio-tree-nav/, label + " lost the sidebar");
   assert.match(html, /folio-page-nav/, label + " lost the pager");
@@ -70,7 +72,7 @@ assert.match(tag, /href="[^"]*\/blogs\/content-stays-in-git"/);
 assert.match(sitemap, /\/blogs\/category\//);
 assert.match(sitemap, /\/blogs\/tag\//);
 assert.match(notFound, /noindex,nofollow/);
-assert.match(sitemap, /\/about\/?<\/loc>/);
+assert.match(sitemap, /\/about<\/loc>/);
 assert.doesNotMatch(sitemap, /\/(?:showcase|projects)(?:\/|<)/);
 for(const removed of ["showcase","projects"]) {
   assert.ok(!existsSync(join(dist,removed)), "Retired route still exists: " + removed);
@@ -98,7 +100,9 @@ for(const file of htmlFiles) {
     const inner = href.slice(basePath.length).split(/[?#]/,1)[0];
     if(!inner || inner.includes("..")) continue;
     const path = join(dist,decodeURIComponent(inner));
-    if(!existsSync(path) && !existsSync(join(path,"index.html")) && !existsSync(path+".html")) {
+    if(inner.endsWith("/")) {
+      broken.push(relative(dist,file)+" -> unexpected directory slash "+href);
+    } else if(!existsSync(path+".html") && !(existsSync(path) && statSync(path).isFile())) {
       broken.push(relative(dist,file)+" -> "+href);
     }
   }

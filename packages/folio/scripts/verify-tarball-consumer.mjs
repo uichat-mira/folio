@@ -271,6 +271,20 @@ try {
     log,
   });
 
+  for (const fixture of ["shell", "reader", "list", "search", "hosts"]) {
+    const result = assertStep("consumer fixture " + fixture, spawnSync(process.execPath, [fixture + ".mjs"], {
+      cwd: viteConsumer.appDir, encoding: "utf8", timeout: fixture === "hosts" ? 300_000 : 120_000,
+    }));
+    log(result.stdout.trim());
+  }
+
+  if (process.env.FOLIO_CHROME_BIN) {
+    assertStep("appearance browser", spawnSync(process.execPath, ["appearance.mjs"], {
+      cwd: viteConsumer.appDir, encoding: "utf8", timeout: 180_000,
+    }));
+    log("[appearance] Chrome passed standalone and App theme lifecycle, Markdown, Mermaid, both home templates, mobile shell, script-free readers, author links, search and integrated static/React hosts at / and /library/");
+  }
+
   verifyStaticConsumer({
     consumerDir,
     appDir: viteConsumer.appDir,

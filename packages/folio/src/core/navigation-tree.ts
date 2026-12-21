@@ -1,3 +1,4 @@
+import { normalizeRoutePath } from "./paths";
 import type { FolioDoc } from "../types";
 import {
   buildFolioContentTree,
@@ -22,17 +23,12 @@ export type FolioNavigationTreeOptions = {
 
 const pathSegments = (path: string): string[] => path.split("/").filter(Boolean);
 
-function normalizedPath(path: string): string {
-  const parts = pathSegments(path);
-  return parts.length ? "/" + parts.join("/") : "/";
-}
-
 function isWithin(path: string, root: string): boolean {
   return root === "/" || path === root || path.startsWith(root + "/");
 }
 
 function parentDirectory(path: string): string {
-  return normalizedPath("/" + pathSegments(path).slice(0, -1).join("/"));
+  return normalizeRoutePath("/" + pathSegments(path).slice(0, -1).join("/"));
 }
 
 function collectionScope(collection: FolioDocCollection): string {
@@ -45,7 +41,7 @@ function collectionScope(collection: FolioDocCollection): string {
       shared.pop();
     }
   }
-  return normalizedPath("/" + shared.join("/"));
+  return normalizeRoutePath("/" + shared.join("/"));
 }
 
 function sortNodes(nodes: FolioNavigationNode[]): void {
@@ -71,7 +67,7 @@ function sectionNode(id: string, title: string, children: FolioNavigationNode[])
 function sectionPages(docs: readonly FolioDoc[], rootPath: string): FolioNavigationNode[] {
   // Preserve the shared content-tree contract: missing overviews are visible
   // directories, but never fabricated as clickable pages.
-  const includesRoot = docs.some((doc) => normalizedPath(doc.path) === rootPath);
+  const includesRoot = docs.some((doc) => normalizeRoutePath(doc.path) === rootPath);
   const scope = includesRoot ? parentDirectory(rootPath) : rootPath;
 
   // A section is already a visible heading. If all of its pages are siblings
@@ -85,7 +81,7 @@ function sectionPages(docs: readonly FolioDoc[], rootPath: string): FolioNavigat
     && onlyParent !== scope
     && isWithin(onlyParent, scope)
     && pathSegments(onlyParent).length === pathSegments(scope).length + 1
-    && !docs.some((doc) => normalizedPath(doc.path) === onlyParent)
+    && !docs.some((doc) => normalizeRoutePath(doc.path) === onlyParent)
     ? onlyParent
     : scope;
 
@@ -110,19 +106,19 @@ export function buildFolioNavigationTree(
 
   if (!selected && !explicitlyScoped) return { rootPath: "/", roots: [] };
 
-  const scopePath = normalizedPath(
+  const scopePath = normalizeRoutePath(
     options.scopePath ?? (selected ? collectionScope(selected) : "/"),
   );
   const scopeCollections = explicitlyScoped
     ? collections.filter((collection) =>
-        collection.docs.some((doc) => isWithin(normalizedPath(doc.path), scopePath)))
+        collection.docs.some((doc) => isWithin(normalizeRoutePath(doc.path), scopePath)))
     : selected ? [selected] : [];
 
   const roots: FolioNavigationNode[] = [];
   for (const collection of scopeCollections) {
     for (const section of collection.sections) {
       const documents = section.docs.filter((doc) =>
-        !explicitlyScoped || isWithin(normalizedPath(doc.path), scopePath));
+        !explicitlyScoped || isWithin(normalizeRoutePath(doc.path), scopePath));
       if (!documents.length) continue;
       const id = "collection:" + collection.id + "/" + section.id;
       roots.push(sectionNode(id, section.title, sectionPages(documents, scopePath)));
@@ -148,7 +144,7 @@ export function getFolioNavigationNeighbors(
   };
   for (const node of tree.roots) walk(node);
 
-  const index = ordered.findIndex((doc) => normalizedPath(doc.path) === normalizedPath(path));
+  const index = ordered.findIndex((doc) => normalizeRoutePath(doc.path) === normalizeRoutePath(path));
   if (index < 0) return {};
   return {
     previous: index > 0 ? ordered[index - 1] : undefined,

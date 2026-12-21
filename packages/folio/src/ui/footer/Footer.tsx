@@ -1,4 +1,6 @@
-import { useHref, Link } from "react-router-dom";
+import { RouteLink as Link } from "../RouteLink";
+import { folioStaticHref } from "../../core/paths";
+import { useHref } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { FolioConfig, FolioFooterLink } from "../../types";
 
@@ -26,21 +28,13 @@ function FooterAnchor({
     rel: newTab ? "noopener noreferrer" : undefined,
   };
   if (href.startsWith("/") && !href.startsWith("//")) {
-    return <Link to={href} {...options}>{children}</Link>;
+    return <Link page={false} to={href} {...options}>{children}</Link>;
   }
   return <a href={href} {...options}>{children}</a>;
 }
 
 function FooterNavLink({ link }: { link: FolioFooterLink }) {
   return <FooterAnchor href={link.href} newTab={link.newTab}>{link.label}</FooterAnchor>;
-}
-
-function logoHref(src: string, rootHref: string): string {
-  // A root-relative consumer asset must work for root and subpath deployments.
-  // Other URLs are consumer-owned.
-  return src.startsWith("/") && !src.startsWith("//")
-    ? rootHref.replace(/\/?$/, "/") + src.slice(1)
-    : src;
 }
 
 /**
@@ -78,7 +72,7 @@ export function FolioFooter({ footer, siteTitle }: FolioFooterProps) {
                   {brand.logo ? (
                     <>
                       <img
-                        src={logoHref(brand.logo.src, rootHref)}
+                        src={folioStaticHref(rootHref, brand.logo.src, "asset")}
                         alt={brand.logo.alt ?? name}
                         className={
                           "folio-footer__logo" +
@@ -88,7 +82,7 @@ export function FolioFooter({ footer, siteTitle }: FolioFooterProps) {
                       />
                       {brand.logo.darkSrc ? (
                         <img
-                          src={logoHref(brand.logo.darkSrc, rootHref)}
+                          src={folioStaticHref(rootHref, brand.logo.darkSrc, "asset")}
                           alt={brand.logo.alt ?? name}
                           className="folio-footer__logo folio-footer__logo--dark"
                           loading="lazy"

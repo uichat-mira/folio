@@ -438,6 +438,47 @@ Each neighbor needs only a site-relative `path` and a `title`; Folio adds the
 deployment base and escapes text. Passing `pageNeighbors: {}` disables automatic
 pagination, while omitting it preserves the existing document ordering.
 
+### Embed an article in a host page (0.6.0 candidate)
+
+The host owns the skip link and main landmark. Use the whole-site stylesheet
+or include tokens, Markdown and reader CSS in that order inside a Folio scope.
+
+```ts
+import { renderFolioStaticArticleReader } from "@uichat-mira/folio/vite";
+import type { FolioDoc } from "@uichat-mira/folio";
+
+export function page(doc: FolioDoc) {
+  const reader = renderFolioStaticArticleReader(doc, {
+    as: "article",
+    bodyAttributes: { id: "prose", "data-article-body": "" },
+    beforeTitleHtml: "<span>Issue 15</span>",
+    metadataHtml: "<address>Guest author</address>",
+    mobileTocSummary: "In this essay",
+    footerHtml: "<footer>Further reading</footer>",
+  });
+  return '<a href="#prose">Skip to text</a><main id="main" class="folio-scope">' + reader + '</main>';
+}
+```
+
+Extract only `[data-article-body]` to exclude the H1, lede, byline, outline and
+footer. The default is still `main` around an `article` body. Setting `as` to
+`article` defaults the body to `div`. Other root choices are `section` and
+`div`. Use `bodyAs` to select `article`, `section` or `div` explicitly.
+`bodyAttributes` accepts string values for `id`, lowercase `data-*` and
+`aria-*` markers. Names are checked and values escaped.
+
+Use `toc: false` to suppress both outlines. An empty heading list omits them
+automatically. The mobile summary is independent of `mobileTocTitle` and
+`desktopTocTitle`. The default renderer removes Markdown H1 lines. All HTML
+slots are trusted, including `markdownHtml`. Supply prepared body HTML without
+a duplicate title and retain heading IDs matching `doc.headings`.
+
+React's `FolioArticleReader` takes the same layout options alongside
+`beforeTitle`, `metadata`, children and `footer`. Custom children remain
+unwrapped in legacy calls. A body element or marker opts into a wrapper.
+Standalone `renderFolioStaticDocumentBody` also accepts the body options as
+its fourth argument.
+
 ## Path-derived project hierarchy
 
 Project content can follow a folder convention without a separate navigation
@@ -511,7 +552,112 @@ import "@uichat-mira/folio/styles.css";
 
 Or consume the content model and virtual manifest from an existing React application while preserving its current pages and visual system.
 
-`@uichat-mira/folio/styles.css` is a whole-site default stylesheet: it targets `:root`, `*`, `body`, `a`, and `button, input`, so it assumes Folio owns the document. Importing it into an existing branded page affects that page globally, and 0.1.0 has no scoped embed entry. The [consumer contract](https://github.com/uichat-mira/folio/blob/dev/docs/consumer-contract.md) lists the affected rules and the override guidance.
+`@uichat-mira/folio/styles.css` is a whole-site default stylesheet: it targets `:root`, `*`, `body`, `a`, and `button, input`, so it assumes Folio owns the document. Importing it into an existing branded page affects that page globally. The [consumer contract](https://github.com/uichat-mira/folio/blob/dev/docs/consumer-contract.md) lists the affected rules and the override guidance.
+
+### Scoped styles for embedded components (0.6.0 candidate)
+
+Choose either the whole-site stylesheet or scoped entries. Import tokens once, the modules you render, then your brand stylesheet. For a reader with Markdown content:
+
+```ts
+import "@uichat-mira/folio/styles/tokens.css";
+import "@uichat-mira/folio/styles/markdown.css";
+import "@uichat-mira/folio/styles/reader.css";
+import "./brand.css";
+```
+
+```html
+<section class="folio-scope" data-folio-preset="editorial" data-folio-theme="light">
+  <article class="folio-doc-main">
+    <h1>Field notes</h1>
+    <div class="folio-markdown"><p>First entry.</p></div>
+  </article>
+</section>
+```
+
+```css
+/* brand.css */
+.folio-scope {
+  --folio-brand-accent: #ac5134;
+  --folio-primary-active: #974127;
+  --folio-header-height: 0px; /* only for a reader without a sticky header */
+}
+```
+
+| Public path under `@uichat-mira/folio/styles/` | Contents |
+| --- | --- |
+| `tokens.css` | Required first. Presets, code palettes, typography and local element defaults |
+| `header.css` | Header navigation, mobile panel, popovers and search trigger |
+| `markdown.css` | Prose, code, tables, callouts and anchors |
+| `list.css` | Article entry list |
+| `search.css` | Search dialog, results and pagination |
+| `reader.css` | Article and docs layout, title, share, metadata, tree, TOC and page navigation |
+| `footer.css` | Footer layouts and logos |
+
+Put the scope on a dedicated **parent** of the components. Keep host controls outside it. Set `data-folio-preset` (pearl, editorial or graphite), `data-folio-theme` (light or dark, omitted for system preference) and optional `data-folio-code-palette` on that parent. Mirror any document-level theme changes there. Host rules can still cascade into the wrapper. Only the search entry includes the search overlay. Portal layouts stay in the whole-site stylesheet.
+
+Use side-effect imports in the order above, skipping unused entries. Each public CSS file is explicitly listed in package exports and sideEffects. No JS import loads CSS automatically. Importing the whole-site stylesheet anywhere in the page reintroduces its document-wide defaults.
+
+### Static header and footer (0.6.0 candidate)
+
+Render at build time with the same navigation, collection documents and
+structured footer as React. Pass a route without the deployment base.
+The returned HTML uses native links and disclosures, including on mobile.
+Use either `/notes` or `/notes/` for a page.
+By default Folio 0.6.0 writes `notes.html` and links to `/notes`. Set
+`trailingSlash: true` in the site config to write `notes/index.html` and link
+to `/notes/`. Preserve this setting for existing directory links on GitHub
+Pages unless you arrange redirects. The deployment root keeps its slash.
+Custom templates can call `folioStaticHref("/library/", "/notes?q=1#intro")`
+to get `/library/notes?q=1#intro`. Pass a third argument of
+`"route"` for a dotted slug or `"asset"` for an extensionless file.
+Pass `config.trailingSlash` as the fourth argument. Supply unprefixed paths. Pagination callbacks still return final URLs.
+
+```ts
+import { renderFolioStaticHeader, renderFolioStaticFooter } from "@uichat-mira/folio/vite";
+
+const site = {
+  config: { title: "Notes", description: "Essays", navigation: [{ label: "Read", href: "/notes/" }] },
+  base: "/journal/",
+};
+const header = renderFolioStaticHeader(site, { pathname: "/notes" });
+const footer = renderFolioStaticFooter(site);
+const html = '<div class="folio-scope">' + header + '<main>…</main>' + footer + '</div>';
+```
+
+A Folio static build context can replace `site` directly. Use `brandHtml`
+(inside the home link) and `actionsHtml` (once in the header rail) only for
+trusted site markup. Configure trusted destinations. Root-relative links and
+logo paths receive the base once. The existing whole-site stylesheet works;
+for scoped use, include tokens, header and footer CSS even on script-free pages.
+
+Optional browser enhancement, after the header exists:
+
+```ts
+import { createFolioAppearanceStore, enhanceFolioHeader } from "@uichat-mira/folio/shell";
+
+const scope = document.querySelector<HTMLElement>(".folio-scope")!;
+const appearance = createFolioAppearanceStore();
+const unmount = appearance.mount(scope);
+const detach = enhanceFolioHeader(scope.querySelector("header")!, {
+  appearance,
+  onSearch: () => document.querySelector<HTMLDialogElement>("#search")?.showModal(),
+  share: { title: document.title },
+});
+
+function dispose() {
+  detach();
+  unmount();
+}
+```
+
+Omit unavailable tools. Supply the existing mounted store for synchronized
+theme labels, or pass `onToggleTheme` to delegate to a host control. The store
+takes priority. Initializing the same header again replaces its handlers.
+Escape closes the innermost open disclosure and focuses its summary.
+`shareFolioPage({ title, text, url })` defaults to the current URL and returns
+`shared`, `cancelled`, `copied` or `failed`. Only an absent native share API
+uses the copy path. The client entry uses the browser DOM and Folio's own
+appearance and sharing code. It imports no React, Router or Vite runtime.
 
 ## Markdown compatibility rendering
 
@@ -560,30 +706,53 @@ Verified on 2026-11-01:
 
 The predecessor `@uichat-mira/docs` package stays available for existing consumers during migration.
 
-## Appearance previews and composable homes (0.2.0, FOL-051)
+## Standalone appearance and composable homes (0.6.0 candidate)
 
-These APIs are included in npm `0.2.0`. Import the single `@uichat-mira/folio/styles.css` entry as usual.
+Use one owner per root. Inside a `FolioApp` slot, call the hook directly.
+A standalone React host needs no router for appearance controls:
 
 ```tsx
-import { FolioApp, FolioHome, useFolioAppearance, type FolioConfig, type FolioDoc } from "@uichat-mira/folio";
+import { FolioAppearanceProvider, useFolioAppearance } from "@uichat-mira/folio";
+import "@uichat-mira/folio/styles.css";
 
-function ThemeExplorer({ config, docs }: { config: FolioConfig; docs: FolioDoc[] }) {
-  const { appearance, effectiveScheme, isPreviewing, preview, resetPreview } = useFolioAppearance();
-  return (
-    <section aria-label="Theme explorer">
-      <button onClick={() => preview({ preset: "graphite", scheme: "dark", codePalette: "xuanmo" })}>
-        Preview Graphite ({effectiveScheme})
-      </button>
-      <button onClick={resetPreview} disabled={!isPreviewing}>Reset preview</button>
-      <p>Current preset: {appearance.preset}</p>
-      <FolioHome config={config} docs={docs} template="editorial" as="div" />
-    </section>
-  );
+function Controls() {
+  const { effectiveScheme, effectiveCodePalette, preview, resetPreview, setScheme } = useFolioAppearance();
+  return <>
+    <output>{effectiveScheme} / {effectiveCodePalette}</output>
+    <button onClick={() => preview({ preset: "graphite", scheme: "system", codePalette: "xuanmo" })}>Try Graphite</button>
+    <button onClick={resetPreview}>Reset preview</button>
+    <button onClick={() => setScheme("dark")}>Save dark</button>
+    <button onClick={() => setScheme(null)}>Use site default</button>
+  </>;
 }
 
-// Supply <ThemeExplorer config={config} docs={docs} /> inside a FolioApp slot
-// or descendant: the hook needs the FolioApp provider.
+export function Example() {
+  return <FolioAppearanceProvider><Controls /></FolioAppearanceProvider>;
+}
 ```
+
+For a static page, use the same state without mounting React or a router:
+
+```ts
+import { createFolioAppearanceStore } from "@uichat-mira/folio";
+
+const store = createFolioAppearanceStore({ config: { appearance: { preset: "editorial" } } });
+const detach = store.mount();
+const unsubscribe = store.subscribe(() => console.log(store.getSnapshot().effectiveScheme));
+store.preview({ scheme: "system" });
+store.resetPreview();
+// When the host is removed:
+unsubscribe();
+detach();
+```
+
+Both owners accept `config` and `ui`. They default to the document element.
+For scoped styles, supply the existing `.folio-scope` element via the provider's
+`root` prop or `store.mount(element)`. Detaching restores the previous markers
+and removes the media listener. Discard the store to end a preview session.
+If storage is blocked, explicit choices last for the lifetime of that store.
+`setScheme(null)` clears the saved choice. A deliberate choice clears only
+the scheme preview, preserving any preset and palette preview.
 
 `preview()` merges a partial **session-only** appearance override; `resetPreview()`
 returns to the reader's explicit light/dark choice, then `ui.defaultTheme` /
@@ -597,6 +766,46 @@ default route; `template` overrides only that render, not `config.home`.
 Use `as="div"` when embedding inside an existing `main` landmark. It requires
 a parent React Router; its `basename` owns the deployment base path.
 Runtime previews do not rewrite already-built static HTML or `staticRoutes.home`.
+
+### Shared static and React entry lists (0.6.0 candidate)
+
+```ts
+import { renderFolioStaticEntryList, type FolioListEntry } from "@uichat-mira/folio/vite";
+
+const entries: FolioListEntry[] = [{
+  title: "An essay", titleLang: "en", href: "/essay?from=archive#part",
+  group: "letters", cover: "/covers/essay.webp",
+  meta: [
+    { label: "One", href: "/authors/one" }, " · ",
+    { label: "Two", href: "/authors/two" },
+  ],
+}];
+const html = renderFolioStaticEntryList({
+  entries, variant: "shelf", headingLevel: "h3", base: "/library/",
+  pagination: { page: 1, pageSize: 10, hrefForPage: n => "/library/?page=" + n },
+});
+```
+
+Pass the same entries to React's `FolioEntryList` or `FolioListPage` under
+a router with the matching basename. Include tokens and list CSS in a
+`.folio-scope` or use the default stylesheet. Static HTML needs no client JS.
+
+- Filter and sort before pagination. `group` emits a `data-group` marker.
+  The host can hide groups with `hidden`. Set `titleLang` on the title only.
+- For existing documents, supply `rowOptions(row, index)` returning any of
+  `meta`, `titleLang` and `group`. The zero-based index includes the page and
+  `numberOffset`. The callback does not modify the document.
+- Plain string metadata keeps the whole-row link. A linked metadata part or
+  archive tag makes the title and secondary links independent tab stops.
+  All text and attribute values are escaped. There is no raw HTML slot.
+- Entry, tag and metadata links accept site-root paths, query or fragment
+  references and HTTP(S) URLs without credentials. Use trusted image sources.
+  Supply site-root paths without the deployment prefix for links and covers.
+  Pagination callbacks return final URLs, including any deployment prefix.
+- `renderFolioStaticEntryList` accepts pagination like `FolioListPage`.
+  An out-of-range page produces no HTML. Alternatively pass an existing
+  `paginateFolioList` result's entries and offset as `entries` and `numberOffset`
+  and omit pagination to avoid slicing twice.
 
 ### Optional list pagination
 
@@ -612,3 +821,130 @@ renders standard links, so build each linked route for a static deployment.
 Use the same sliced data and navigation in the React and static renders.
 The caller still owns filtering, sorting, and route generation. This API
 does not change the article reader's previous/next navigation.
+
+## Search (0.6 candidate)
+
+FolioApp uses the existing in-memory `searchFolioDocs` by default. Set
+`ui={{ search: false }}` to disable the dialog and shortcut. No search package,
+external service or postbuild step is required. Hosts can use the same dialog
+and `createFolioDocsSource(docs)` independently of React.
+
+### Optional Pagefind engine
+
+For a site with rendered HTML, install Pagefind in the **consumer** and index
+the build directory after rendering, before deployment:
+
+```sh
+npm install -D pagefind@1.6.0
+npm run build
+npx pagefind --site dist
+```
+
+Deploy the entire output including `dist/pagefind/`. Skip generation when
+serving an existing compatible 1.6 bundle and its matching index. Pagefind reads
+HTML on disk, so a client-only app shell cannot supply article text. Give
+Chinese pages `<html lang="zh-CN">`. To restrict the index, put
+`data-pagefind-body` on each searchable article and `data-pagefind-ignore`
+on nested controls. Once using explicit bodies, pages without them are omitted.
+Index public material only. See [Pagefind indexing](https://pagefind.app/docs/indexing/).
+
+Static host with a working fallback link:
+
+```html
+<div class="folio-scope" id="library">
+  <a id="find" href="/library/archive/">搜索</a>
+</div>
+```
+
+```ts
+import { createFolioSearch, createPagefindSource } from "@uichat-mira/folio/search";
+import "@uichat-mira/folio/styles/tokens.css";
+import "@uichat-mira/folio/styles/search.css";
+
+const source = createPagefindSource({ baseUrl: "/library/" });
+const dialog = createFolioSearch({
+  root: document.getElementById("library")!,
+  trigger: document.getElementById("find")!,
+  source, limit: 8,
+});
+// For an enhanced Folio header, pass { onSearch: dialog.open } to
+// enhanceFolioHeader. On teardown call dialog.destroy() and source.destroy().
+```
+
+Use `baseUrl: "/"` at the origin root. `bundlePath` defaults to `pagefind/`
+relative to the site root and can point at a different trusted directory
+containing `pagefind.js`. Results already include the deployment prefix.
+Serve over HTTP(S). The first nonblank query imports the generated JS,
+then Pagefind loads its index and ranks hits. Only the requested page of
+result fragments is read. A failed lookup exposes retry. No implicit fallback
+to an in-memory corpus occurs.
+
+React site with the full Folio stylesheet and a stable, site-owned source:
+
+```tsx
+import { FolioApp } from "@uichat-mira/folio";
+import { createPagefindSource } from "@uichat-mira/folio/search";
+import "@uichat-mira/folio/styles.css";
+
+const searchSource = createPagefindSource({ baseUrl: "/library/" });
+// Inside the site's render function:
+<FolioApp config={config} docs={docs} basePath="/library/" ui={{ searchSource }} />
+```
+
+The built-in App source uses router navigation. Custom sources return final
+browser URLs and use normal navigation. For a standalone SPA supply
+`onNavigate(item)` to the dialog. Set `shortcut: false` when the host owns
+Ctrl/Cmd-K. Search does not change how FolioApp supplies route content.
+
+A custom `FolioSearchSource` may defer even its first import:
+
+```ts
+import type { FolioSearchSource } from "@uichat-mira/folio/search";
+const source: FolioSearchSource = async (query, { signal, limit }) => {
+  const index = await import("./my-index");
+  return { items: await index.lookup(query, { signal, limit }) };
+};
+```
+
+Return `{ items: [{ title, href, excerpt? }], next? }`. The optional
+`next(signal)` returns a promise for another page. Empty input skips the source
+unless it opts in with `suggestions: true`. The dialog ignores superseded
+responses and renders text with only literal `<mark>…</mark>` highlights.
+
+## Static share images (0.6 candidate)
+
+Supply measured metadata in the same route as the existing image URL:
+
+```ts
+import type { FolioStaticBuildOptions } from "@uichat-mira/folio/vite";
+
+const staticRoutes: FolioStaticBuildOptions = {
+  defaultImage: "brand.png",
+  image: { type: "image/png", width: 420, height: 420 },
+  routes: () => [
+    { path: "/", title: "Library", description: "Archive", body: "<main>Library</main>" },
+    {
+      path: "/issue", title: "Issue", description: "New essays", body: "<main>Issue</main>",
+      image: "covers/issue.webp",
+      imageMetadata: { type: "image/webp", width: 1086, height: 1448 },
+    },
+  ],
+};
+```
+
+Folio selects the route image, then `defaultImage`, then `config.logo`.
+The default document routes use `doc.cover` as their route image. Paths
+resolve against the deployment base. Absolute HTTP(S) URLs retain their
+query strings. With no resolved image, Folio emits no social image tags.
+
+Global `staticRoutes.image` describes the selected default asset only.
+When resolved URLs match exactly, `route.imageMetadata` overrides its fields
+individually. For a different URL, including a changed query string, only
+the route's own values apply. Replacing the image via `staticRoutes.home`
+also discards measurements of the previous cover. Provide positive safe
+integers in pixels and a bare image MIME type such as `image/webp`.
+Invalid or unknown fields are omitted independently. Folio does not fetch
+assets, inspect their bytes or infer a type from a filename.
+
+Open Graph and Twitter share the resolved URL. Only HTTPS images get
+`og:image:secure_url`. A custom `route.jsonLd` retains its own image.

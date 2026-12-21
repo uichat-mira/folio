@@ -12,7 +12,7 @@ tags:
   - Feed
 ---
 
-Folio 在 Vite `vite build` 的 `writeBundle` 阶段为公开 route 写出目录式 HTML，并在同一份 route / `base` 数据上生成 metadata、`sitemap.xml`、`robots.txt` 与可选的 Feed。产物是普通静态文件，部署平台不反向进入 runtime 契约。
+Folio 在 Vite `vite build` 的 `writeBundle` 阶段为公开 route 写出静态 HTML，并在同一份 route / `base` 数据上生成 metadata、`sitemap.xml`、`robots.txt` 与可选的 Feed。产物是普通静态文件，部署平台不反向进入 runtime 契约。
 
 ## 版本状态
 
@@ -47,7 +47,7 @@ type FolioStaticRoute = {
 }
 ```
 
-- `path` 是站点内 route；静态写出为目录式 `<route>/index.html`，`/` 写为 `index.html`。
+- `path` 是站点内 route；默认写出 `<route>.html`，启用 `trailingSlash: true` 后写出 `<route>/index.html`，`/` 写为 `index.html`。
 - `body` 是服务端可见 HTML 字符串，不是 ReactNode。
 - `doc` 存在时，Folio 才会生成 Article / TechArticle 类型与文档相关元数据。
 - `type` 直接进入 `og:type`；官方站把 `type: article` 的文章映射为 `article`。
@@ -187,9 +187,9 @@ const staticBuild: FolioStaticBuildOptions = {
 约束与回退：
 
 - 必须配置 `config.siteUrl`；否则不写 feed，也不输出 discovery link（相对 URL 的 feed 在阅读器里不可用）。
-- 输出名会先规范化；与生成页面（`<route>/index.html`、`404.html`、`sitemap.xml`、`robots.txt`）相同、互为祖先/后代，或两个 feed 输出路径重叠，都会在写第一个文件前失败。
+- 输出名会先规范化；与生成页面（`<route>.html` 或 `<route>/index.html`、`404.html`、`sitemap.xml`、`robots.txt`）相同、互为祖先/后代，或两个 feed 输出路径重叠，都会在写第一个文件前失败。
 - 每个实际写出的页面（首页、集合索引、文档/文章、自定义 route、`404.html`）都会得到对应的 `<link rel="alternate" type="application/rss+xml|application/atom+xml">`；模板里已有的重复 alternate 会先被移除。
-- feed 内 URL 使用 `config.siteUrl` + `base` 的绝对形式；子路径部署时，`/blogs/hello` 的地址是 `https://example.com/<base>/blogs/hello/`。
+- feed 内 URL 使用 `config.siteUrl` + `base` 的绝对形式；子路径部署时，`/blogs/hello` 的地址是 `https://example.com/<base>/blogs/hello`。
 - 日期同样只使用可信来源：RSS `<pubDate>` 与 Atom `<published>` 只来自可信 `publishedAt`；没有可信发布日期的文档仍会进入 RSS，只是没有 `<pubDate>`；Atom 要求 `<updated>`，既无可信 `updatedAt` 也无可信发布日期时该条目不进入 Atom；所有条目都没有日期时不写 Atom 文件，也不输出 Atom link。
 - 空目录是确定的：RSS 仍写出但 `<item>` 为零，Atom 因无法得到 `<updated>` 而不写。
 - feed 文件的 MIME 是 `application/rss+xml` / `application/atom+xml`。静态主机需要按 `.xml` 返回 XML，而不是 `text/html`。
@@ -201,7 +201,7 @@ const staticBuild: FolioStaticBuildOptions = {
 ```text
 dist/
 ├── index.html
-├── <route>/index.html
+├── <route>.html
 ├── 404.html
 ├── sitemap.xml          # 需要 siteUrl 且 sitemap !== false
 ├── robots.txt           # 需要 siteUrl 且 robots !== false

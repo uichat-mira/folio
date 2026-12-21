@@ -388,7 +388,7 @@ This is the supported 0.1.0 mode and the mode the official site uses. The styles
 - **Dependent on load order**: the host's own `body` margin/background/text color, link color/underline, and `button`/`input` font and font size are overridden when the Folio stylesheet loads after the host stylesheet. Loading the host stylesheet after Folio's wins those declarations at equal specificity.
 - **Folio content does not inherit host variables.** `.folio-markdown` text uses `--folio-body`, headings use `--folio-font-display`, and the article keeps the Folio palette. Branding means overriding `--folio-*` tokens, not reusing host custom properties.
 
-0.1.0 does not ship an isolated `embed.css` or a scoped stylesheet entry. Treat the default stylesheet as a whole-site entry, not as an embeddable, isolated style scope.
+For embedded components in the 0.6.0 candidate, use the [scoped CSS import order and wrapper](../packages/folio/README.md#scoped-styles-for-embedded-components-060-candidate). The package generates these entries from the same ordered sources as the whole-site stylesheet. Run `npm run release:check` with `FOLIO_CHROME_BIN` pointing to a Chrome executable to compare production CSS from the installed tarball, including host isolation, both schemes, all three presets and brand overrides.
 
 ### Guidance for embedding
 
@@ -440,7 +440,7 @@ This slot is part of the npm `0.2.0` contract; historical `0.1.1` does not inclu
 
 ## Static output: default shell vs custom routes
 
-The Vite plugin writes directory-style HTML for every route (`<route>/index.html`) plus `404.html`, and, when `siteUrl` is configured, `sitemap.xml` and `robots.txt`. All routes share the same metadata pipeline: title, description, robots, canonical, Open Graph, Twitter Card, and JSON-LD.
+The Vite plugin writes `index.html` for the home page and `<route>.html` for other pages by default plus `404.html`, and, when `siteUrl` is configured, `sitemap.xml` and `robots.txt`. All routes share the same metadata pipeline: title, description, robots, canonical, Open Graph, Twitter Card, and JSON-LD.
 
 ### Default document shell (`staticRoutes: true`)
 
@@ -504,7 +504,16 @@ The official `apps/site` uses this mode: its static document pages contain the a
 
 ### Trailing slashes
 
-Static links are directory URLs with a trailing slash (`/docs/guide/intro/`) because they point at generated `index.html` files. React Router links omit the trailing slash (`/docs/guide/intro`). GitHub Pages answers the no-slash request with a `301` to the slash form, so both link shapes resolve. This is a representation difference between directory indexes and SPA routes, not a defect.
+Folio 0.6.0 uses `config.trailingSlash` for generated links, HTML output, canonical URLs, Open Graph, JSON-LD, sitemaps and feed permalinks. Route keys stay slashless. The deployment root keeps its final slash in both modes.
+
+| `trailingSlash` | File | Public URL with base `/library/` |
+| --- | --- | --- |
+| omitted or `false` | `blogs/hello.html` | `/library/blogs/hello` |
+| `true` | `blogs/hello/index.html` | `/library/blogs/hello/` |
+
+File mode requires a host that serves `hello.html` at `hello`. The home page and error page reserve `index.html` and `404.html`. Deploy to a clean output directory so obsolete directory indexes cannot serve stale pages. For an existing GitHub Pages site, keep `trailingSlash: true` until you have a migration plan for existing directory links. A request for `/hello/` can otherwise return 404.
+
+Pass the same config to FolioApp and the Vite plugin. For custom templates use `folioStaticHref(base, path, "route", config.trailingSlash)` or pass `"asset"` for extensionless files. Standalone static lists and readers take `base` and `trailingSlash`. Markdown takes `staticBase` and `trailingSlash`. External URLs, relative links, query-only links, fragments, raw HTML and final pagination callback URLs remain author-owned.
 
 ### Heading anchors and TOC
 
@@ -857,3 +866,56 @@ The default Folio article route automatically shows an unobtrusive right-hand TO
 Static builds can call `renderFolioStaticToc(headings, { title })` from `@uichat-mira/folio/vite` to produce the same `nav`/`content`/nested-list structure as `FolioToc`, so custom static routes no longer need a hand-written TOC template. In `FolioDocsShell`, the desktop rail is hidden below 1100px; between 781px and 1100px the same outline is available as a sticky “本页目录” flyout, and the full mobile menu plus outline remains below 780px.
 
 Example consumer: `import { FolioToc } from "@uichat-mira/folio"; <FolioToc headings={doc.headings} />`. This is a pending PR contract, not an npm `0.1.1` promise.
+
+## Search sources (FOL-058 candidate)
+
+The public [search integration guide](../packages/folio/README.md#search-06-candidate)
+covers the framework-independent `@uichat-mira/folio/search` entry,
+`styles/search.css`, the default Core engine, custom sources and the optional
+Pagefind 1.6 engine. Consumers own the generated index and deployment URL.
+Folio neither installs Pagefind nor injects an index step by default.
+
+To exercise the candidate tarball, install Pagefind in a temporary directory
+outside the workspace and set `FOLIO_PAGEFIND_BIN` to the absolute executable
+path and `FOLIO_CHROME_BIN` to Chrome before running `npm run release:check`.
+The consumer builds both / and /library/ with `pagefind --site <output>`.
+Its browser assertions require zero Pagefind requests before a query and one
+additional fragment for each one-hit page. Without the CLI the isolated build
+and custom-source interactions still work. Without Chrome browser tests are skipped.
+
+## Migrating a 0.5 host to the 0.6 candidate
+
+Existing React sites can keep `FolioApp`, `docs`, `config`, `basePath` and
+`@uichat-mira/folio/styles.css`. Existing static builds can keep
+`folio({ config, staticRoutes: true })`. The new exports require a package
+containing the candidate changes. Installing the older registry release with
+the same manifest version does not add them.
+
+| Concern | Static publication | React portal |
+| --- | --- | --- |
+| Page ownership | Compose the static header, entry list, article reader and footer from `@uichat-mira/folio/vite` at build time. Put the reader inside one host main. | Keep the built-in document routes. Add consumer pages via `slots.pages` and use `FolioEntryList` and `FolioArticleReader` from the package root. |
+| Routing | Give the build its deployment base and pass site-relative links. Folio formats links according to `config.trailingSlash`. | Set `basePath` once from Vite's base. Use route paths without this prefix and configure the host's SPA fallback for direct requests. |
+| Reading | Use `as: "article"` and `bodyAttributes` to mark extractable prose separately from credits and recommendations. | Use `as="article"` inside an existing main. Keep the default reader element when it owns the landmark. |
+| Presentation | Wrap in `.folio-scope`, import tokens first, then just the required component styles. | Retain the aggregate sheet for an application that owns the page. |
+| Interaction | Import appearance and header enhancement from the public `/shell` entry and search from `/search`. Keep a real link for no-script navigation. | Keep the existing app controls. A custom search source can opt into the same dialog. |
+
+Migrate one page first. Check site-relative links from both list and header
+under the deployment prefix with scripts disabled. Retain the site's own
+measured images and pass `imageMetadata` on the corresponding routes before
+removing any HTML rewriting. Verify the generated tags before shipping.
+
+The [two-host fixture](../packages/folio/scripts/fixtures/vite-consumer/hosts.mjs)
+runs through the existing tarball consumer. Each base gets independent Vite
+builds and one shared preview origin. The static example loads a small titles
+file on demand. The separate search test exercises Pagefind. The React example
+uses client routing within the portal. Neither fixture imports repository
+source. See [static enhancement](../packages/folio/scripts/fixtures/vite-consumer/src/library.ts)
+and [React composition](../packages/folio/scripts/fixtures/vite-consumer/src/portal.tsx).
+
+Run `npm ci --no-audit --no-fund` then `npm run release:check`. Set
+`FOLIO_CHROME_BIN` for browser interactions and `FOLIO_PAGEFIND_BIN` for the
+optional real index. The browser test intercepts only the native share handoff
+and checks its title, URL and UI feedback. Without Chrome, builds, public
+types and emitted HTML are still checked. The host logs report minified,
+uncompressed CSS, entry JavaScript and all emitted JavaScript including lazy
+chunks. They exclude the browser driver and do not measure network transfers.
