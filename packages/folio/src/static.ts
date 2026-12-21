@@ -38,6 +38,7 @@ import {
   type FolioStaticFeedPlan,
 } from "./build/feed";
 import {
+  routeOutputName,
   writeFolioStaticOutputs,
   writeFolioStaticRootFile,
 } from "./static-output";
@@ -167,9 +168,10 @@ export function folioAbsoluteRouteUrl(
   siteUrl: string,
   base: string,
   path: string,
+  trailingSlash = false,
 ): string {
   const origin = siteUrl.replace(/\/$/, "");
-  return origin + folioStaticHref(base, path, "route");
+  return origin + folioStaticHref(base, path, "route", trailingSlash);
 }
 
 export function folioAbsoluteAssetUrl(
@@ -197,7 +199,7 @@ function buildStaticFeedPlan(
     feeds: options.feeds,
     reservedOutputs,
     routeUrl: (path) =>
-      folioAbsoluteRouteUrl(context.config.siteUrl!, context.base, path),
+      folioAbsoluteRouteUrl(context.config.siteUrl!, context.base, path, context.config.trailingSlash),
     assetUrl: (name) =>
       folioAbsoluteAssetUrl(context.config.siteUrl!, context.base, name),
   });
@@ -249,7 +251,7 @@ export function renderFolioStaticHtml(
       ? route.title
       : `${route.title} · ${context.config.title}`);
   const canonical = context.config.siteUrl
-    ? folioAbsoluteRouteUrl(context.config.siteUrl, context.base, route.path)
+    ? folioAbsoluteRouteUrl(context.config.siteUrl, context.base, route.path, context.config.trailingSlash)
     : "";
   const defaultImage = resolveImageUrl(options.defaultImage || context.config.logo, context);
   const image = resolveImageUrl(route.image, context) ?? defaultImage;
@@ -353,7 +355,7 @@ function staticRouteHref(
   context: FolioStaticBuildContext,
   path: string,
 ): string {
-  return folioStaticHref(context.base, path, "route");
+  return folioStaticHref(context.base, path, "route", context.config.trailingSlash);
 }
 
 /**
@@ -528,9 +530,9 @@ export function renderFolioStaticDocumentBody(
   doc: FolioDoc,
   markdownHtml?: string,
   metadataHtml = renderFolioStaticDocMeta(doc),
-  options: FolioReaderBodyOptions & { base?: string } = {},
+  options: FolioReaderBodyOptions & { base?: string; trailingSlash?: boolean } = {},
 ): string {
-  markdownHtml ??= renderFolioMarkdown(doc.body, { removeH1: true, staticBase: options.base ?? "/" });
+  markdownHtml ??= renderFolioMarkdown(doc.body, { removeH1: true, staticBase: options.base ?? "/", trailingSlash: options.trailingSlash });
   const { bodyAs, attributes } = readerBody(options);
   const markers = Object.entries(attributes)
     .map(([key, value]) => ` ${key}="${folioEscapeHtml(value)}"`).join("");
@@ -545,7 +547,7 @@ function renderStaticDocShell(
   doc: FolioDoc,
   markdownHtml?: string,
 ): string {
-  return `<div class="folio-docs-runtime folio-docs-runtime--static">${renderStaticMobileDocs(context, doc)}<div class="folio-docs-shell">${renderFolioStaticTreeNav(context, doc)}<main class="folio-doc-main">${renderFolioStaticDocumentBody(doc, markdownHtml, undefined, { base: context.base })}${renderFolioStaticPageNav(context, doc)}</main>${renderStaticToc(doc)}</div></div>`;
+  return `<div class="folio-docs-runtime folio-docs-runtime--static">${renderStaticMobileDocs(context, doc)}<div class="folio-docs-shell">${renderFolioStaticTreeNav(context, doc)}<main class="folio-doc-main">${renderFolioStaticDocumentBody(doc, markdownHtml, undefined, { base: context.base, trailingSlash: context.config.trailingSlash })}${renderFolioStaticPageNav(context, doc)}</main>${renderStaticToc(doc)}</div></div>`;
 }
 
 /**
@@ -573,7 +575,7 @@ function renderStaticEntryList(
   heading: "h2" | "h3",
   tagLinks?: ReadonlyMap<string, readonly FolioEntryTagLink[]>,
 ): string {
-  return renderFolioStaticEntryList({ base: context.base, entries: docs, headingLevel: heading, tagLinks });
+  return renderFolioStaticEntryList({ base: context.base, trailingSlash: context.config.trailingSlash, entries: docs, headingLevel: heading, tagLinks });
 }
 
 function renderStaticArchiveCategoryRow(
@@ -864,6 +866,7 @@ export function renderFolioStaticHome(context: FolioStaticBuildContext): string 
 
 export type FolioStaticArticleReaderOptions = FolioReaderOptions & {
   base?: string;
+  trailingSlash?: boolean;
   /** Rendered, trusted content from the consuming site. */
   beforeTitleHtml?: string;
   metadataHtml?: string;
@@ -882,6 +885,7 @@ export function renderFolioStaticArticleReader(
     (options.beforeTitleHtml ?? '') +
     renderFolioStaticDocumentBody(doc, options.markdownHtml, options.metadataHtml, {
       base: options.base,
+      trailingSlash: options.trailingSlash,
       bodyAs, bodyAttributes: options.bodyAttributes,
     }) +
     (options.footerHtml ?? '') + `</${as}>`;
@@ -927,8 +931,8 @@ function defaultRoutes(context: FolioStaticBuildContext): FolioStaticRoute[] {
         doc.type === "doc"
           ? renderStaticDocShell(context, doc)
           : doc.type === "article"
-            ? renderFolioStaticArticleReader(doc, { base: context.base, beforeTitleHtml: renderStaticArticleTags(context, doc, archive) })
-            : `<main class="folio-prerender"><h1>${folioEscapeHtml(doc.title)}</h1><p>${folioEscapeHtml(doc.description)}</p><article class="folio-markdown">${renderFolioMarkdown(doc.body, { removeH1: true, staticBase: context.base })}</article></main>`,
+            ? renderFolioStaticArticleReader(doc, { base: context.base, trailingSlash: context.config.trailingSlash, beforeTitleHtml: renderStaticArticleTags(context, doc, archive) })
+            : `<main class="folio-prerender"><h1>${folioEscapeHtml(doc.title)}</h1><p>${folioEscapeHtml(doc.description)}</p><article class="folio-markdown">${renderFolioMarkdown(doc.body, { removeH1: true, staticBase: context.base, trailingSlash: context.config.trailingSlash })}</article></main>`,
       type: doc.type === "article" ? "article" : "website",
       image: doc.cover,
       doc,
@@ -985,11 +989,8 @@ function staticReservedOutputs(
   // named like any of those targets would silently overwrite it. Derive the
   // exact file targets from the final route set (after the home override) and
   // from the fixed outputs this build actually enables.
-  const names = routes.map((route) => {
-    const path = normalizeRoutePath(route.path);
-    return path === "/" ? "index.html" : `${path.slice(1)}/index.html`;
-  });
-  names.push("404.html");
+  const names = routes.map(route => routeOutputName(route.path, context.config.trailingSlash));
+  names.push("index.html", "404.html");
   if (context.config.siteUrl && options.sitemap !== false) names.push("sitemap.xml");
   if (context.config.siteUrl && options.robots !== false) names.push("robots.txt");
   return names;
@@ -1037,6 +1038,7 @@ export function writeFolioStaticSite(
     context.outDir,
     overriddenRoutes,
     (route) => renderFolioStaticHtml(template, route, context, options),
+    context.config.trailingSlash,
   );
 
   const notFound = options.notFound?.(context) ?? defaultNotFound(context);
@@ -1061,6 +1063,7 @@ export function writeFolioStaticSite(
           context.config.siteUrl!,
           context.base,
           route.path,
+          context.config.trailingSlash,
         );
         const lastmod = sitemapLastmods?.get(normalizeRoutePath(route.path));
         return `<url><loc>${folioEscapeHtml(loc)}</loc>${

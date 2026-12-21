@@ -69,6 +69,7 @@ function makeDoc({
 function makeContext({ outDir, siteUrl = "https://example.com", base = "/", docs = [], config = {} }) {
   return {
     config: {
+      trailingSlash: true,
       title: "Test Site",
       description: "Test description",
       siteUrl,

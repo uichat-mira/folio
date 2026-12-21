@@ -32,6 +32,7 @@ const staticRoutes = {
     });
     return [
       { path: "/", title: "Library", description: "", body: wrap("/", "<h1>Archive</h1>" + list) },
+      { path: "/docs", title: "Docs", description: "", body: wrap("/docs", "<h1>All publications</h1>") },
       { path, title: doc.title, description: "", body: wrap(path, reader),
         image: "cover.webp", imageMetadata: { type: "image/webp", width: 1086, height: 1448 } },
     ];
@@ -71,15 +72,15 @@ for (const base of ["/", "/library/"]) {
   }
   writeFileSync(join(outDir, "titles.json"), JSON.stringify([{ title: doc.title, href: folioStaticHref(base, path) }]));
   const home = readFileSync(join(outDir, "index.html"), "utf8");
-  const essay = readFileSync(join(outDir, "docs/publication/index.html"), "utf8");
+  const essay = readFileSync(join(outDir, "docs/publication.html"), "utf8");
   for (const [page, image, width] of [[home, "brand.png", 420], [essay, "cover.webp", 1086]]) {
     assert.equal(page.match(/<main\b/g)?.length, 1, base + image + " main");
     assert.equal(page.match(/<h1\b/g)?.length, 1, base + image + " h1");
     assert.ok(page.includes('property="og:image" content="' + config.siteUrl + base + image + '"'), base + image);
     assert.ok(page.includes('property="og:image:width" content="' + width + '"'), base + image + " width");
-    assert.ok(page.includes('href="' + base + 'docs/publication/"'), base + " header navigation");
+    assert.ok(page.includes('href="' + base + 'docs/publication"'), base + " header navigation");
   }
-  assert.ok(home.includes('class="folio-entry" href="' + base + 'docs/publication/"'), base + " list navigation");
+  assert.ok(home.includes('class="folio-entry" href="' + base + 'docs/publication"'), base + " list navigation");
   assert.ok(essay.includes("data-prose") && essay.includes("The last paragraph."), base + " body");
   const portal = readFileSync(join(outDir, "portal/index.html"), "utf8");
   assert.ok(portal.includes('src="' + base + 'assets/'), base + " portal asset");
@@ -96,10 +97,13 @@ for (const appType of ["spa", "mpa"]) {
     const origin = server.resolvedUrls.local[0];
     for (const base of ["/", "/library/"]) {
       const home = await (await fetch(new URL(base, origin))).text();
+      const parent = await fetch(new URL(base + "docs", origin), { redirect: "manual" });
+      assert.equal(parent.status, 200);
+      assert.ok((await parent.text()).includes("<h1>All publications</h1>"));
       const links = [...home.matchAll(/<a\b[^>]*href="([^"]+)"/g)]
         .map(match => match[1]).filter(href => href !== base);
       // Collection and explicit links on desktop and mobile, list and footer.
-      assert.deepEqual(links, Array(6).fill(base + "docs/publication/"));
+      assert.deepEqual(links, Array(6).fill(base + "docs/publication"));
       for (const href of new Set(links)) {
         const response = await fetch(new URL(href, origin), { redirect: "manual" });
         assert.equal(response.status, 200, appType + " " + href);

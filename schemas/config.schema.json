@@ -8,6 +8,11 @@
     "description"
   ],
   "properties": {
+    "trailingSlash": {
+      "type": "boolean",
+      "default": false,
+      "description": "Emit directory indexes and trailing slashes for page routes."
+    },
     "title": {
       "type": "string",
       "minLength": 1

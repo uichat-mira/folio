@@ -40,6 +40,8 @@ const siteIndexing =
     : undefined;
 
 const config = {
+  // Exercise the directory-output opt-in alongside the default hosts fixture.
+  trailingSlash: true,
   title: "Folio Vite consumer fixture",
   description:
     "Standalone Vite + React consumer of the published Folio package.",

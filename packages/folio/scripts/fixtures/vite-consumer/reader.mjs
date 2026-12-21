@@ -32,7 +32,7 @@ for (const base of ["/", "/library/"]) {
     assert.equal(html.split('id="' + id + '"').length, 2);
   }
   assert.ok(html.includes('id="old-section"'));
-  for (const name of ["before", "after"]) assert.ok(html.includes('href="' + base + name + '/"'));
+  for (const name of ["before", "after"]) assert.ok(html.includes('href="' + base + name + '"'));
   mkdirSync(outDir, { recursive: true });
   writeFileSync(outDir + "essay.html", html);
 }

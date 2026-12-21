@@ -28,8 +28,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { HomePage } from "./HomePage";
 
-function markdown(doc: FolioDoc, base: string): string {
-  return renderFolioMarkdown(doc.body, { removeH1: true, staticBase: base });
+function markdown(doc: FolioDoc, { base, config }: FolioStaticBuildContext): string {
+  return renderFolioMarkdown(doc.body, { removeH1: true, staticBase: base, trailingSlash: config.trailingSlash });
 }
 
 function renderEntryList(
@@ -38,14 +38,14 @@ function renderEntryList(
   heading: "h2" | "h3",
   tagLinks?: ReadonlyMap<string, readonly FolioEntryTagLink[]>,
 ): string {
-  return renderFolioStaticEntryList({ base: context.base, entries: docs, headingLevel: heading, tagLinks });
+  return renderFolioStaticEntryList({ base: context.base, trailingSlash: context.config.trailingSlash, entries: docs, headingLevel: heading, tagLinks });
 }
 
 function renderDoc(context: FolioStaticBuildContext, doc: FolioDoc): string {
   return '<div class="folio-docs-runtime folio-docs-runtime--static"><div class="folio-docs-shell">' +
     renderFolioStaticTreeNav(context, doc) +
     '<main class="folio-doc-main">' +
-    renderFolioStaticDocumentBody(doc, markdown(doc, context.base)) +
+    renderFolioStaticDocumentBody(doc, markdown(doc, context)) +
     renderFolioStaticPageNav(context, doc) +
     '</main>' + renderFolioStaticToc(doc.headings) + '</div></div>';
 }
@@ -63,7 +63,7 @@ function renderArticle(
         .map(
           (link) =>
             '<a class="folio-article-tag" href="' +
-            folioEscapeHtml(folioStaticHref(context.base, link.href, "route")) +
+            folioEscapeHtml(folioStaticHref(context.base, link.href, "route", context.config.trailingSlash)) +
             '">' +
             folioEscapeHtml(link.label) +
             "</a>",
@@ -73,7 +73,7 @@ function renderArticle(
     : "";
   const article = '<main class="folio-doc-page folio-article-main">' +
     tags +
-    renderFolioStaticDocumentBody(doc, markdown(doc, context.base)) + '</main>';
+    renderFolioStaticDocumentBody(doc, markdown(doc, context)) + '</main>';
   const toc = renderFolioStaticToc(doc.headings);
   if (!toc) return article;
   return '<div class="folio-article-layout">' +
@@ -90,7 +90,7 @@ function renderGeneric(context: FolioStaticBuildContext, doc: FolioDoc): string 
     "</h1>" +
     (doc.description ? "<p>" + folioEscapeHtml(doc.description) + "</p>" : "") +
     '<article class="folio-markdown">' +
-    markdown(doc, context.base) +
+    markdown(doc, context) +
     "</article></main>"
   );
 }
@@ -104,7 +104,7 @@ function renderHome(context: FolioStaticBuildContext): string {
     createElement(
       MemoryRouter,
       { basename, initialEntries: [folioStaticHref(context.base, "/")] },
-      createElement(HomePage, { docs: context.docs, routeHref: path => folioStaticHref("/", path, "route") }),
+      createElement(HomePage, { docs: context.docs, trailingSlash: context.config.trailingSlash }),
     ),
   );
 }
@@ -122,13 +122,13 @@ function renderCategoryRow(
     folioEscapeHtml(collectionTitle + "分类归档") +
     '"><ul class="folio-archive-row__list">' +
     '<li><a class="folio-archive-chip" href="' +
-    folioEscapeHtml(folioStaticHref(context.base, collectionPath, "route")) +
+    folioEscapeHtml(folioStaticHref(context.base, collectionPath, "route", context.config.trailingSlash)) +
     '" aria-current="true">全部</a></li>' +
     groups
       .map(
         (group) =>
           '<li><a class="folio-archive-chip" href="' +
-          folioEscapeHtml(folioStaticHref(context.base, folioArticleArchiveRoutePath(collectionPath, "category", group.slug), "route")) +
+          folioEscapeHtml(folioStaticHref(context.base, folioArticleArchiveRoutePath(collectionPath, "category", group.slug), "route", context.config.trailingSlash)) +
           '">' +
           folioEscapeHtml(group.title) +
           "</a></li>",
@@ -198,7 +198,7 @@ function renderArchivePage(
       collection.title + " · " + (category ? "分类" : "标签") + "归档 · 共 " + group.docs.length + " 篇文章",
     ) +
     '</p><a class="folio-archive-back" href="' +
-    folioEscapeHtml(folioStaticHref(context.base, collection.path, "route")) +
+    folioEscapeHtml(folioStaticHref(context.base, collection.path, "route", context.config.trailingSlash)) +
     '">返回' +
     folioEscapeHtml(collection.title) +
     ' <span aria-hidden="true">↗</span></a></header>' +

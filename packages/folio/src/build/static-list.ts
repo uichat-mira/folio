@@ -1,15 +1,16 @@
 import { listDestination, resolveEntryList, type FolioEntryListProps } from "../core/entry-list";
 import { paginateFolioList, type FolioListPaginationOptions } from "../core/list-pagination";
 import { folioEscapeHtml as esc } from "./html";
-import { folioStaticHref, staticPath } from "../core/paths";
+import { folioStaticHref } from "../core/paths";
 
 export type FolioStaticEntryListOptions = FolioEntryListProps & {
   base?: string;
+  trailingSlash?: boolean;
   /** As in FolioListPage, hrefForPage supplies final, base-aware URLs. */
   pagination?: FolioListPaginationOptions;
 };
 
-export function renderFolioStaticEntryList({ base = "/", pagination, ...props }: FolioStaticEntryListOptions): string {
+export function renderFolioStaticEntryList({ base = "/", trailingSlash, pagination, ...props }: FolioStaticEntryListOptions): string {
   const page = paginateFolioList(props.entries, pagination);
   if (!page) return "";
   if (!page.entries.length) return props.emptyMessage ? `<p class="folio-collection-empty">${esc(props.emptyMessage)}</p>` : "";
@@ -19,7 +20,7 @@ export function renderFolioStaticEntryList({ base = "/", pagination, ...props }:
   const anchor = (cls: string, link: ReturnType<typeof listDestination>, content: string, attrs = "", kind?: "route") => {
     const target = link.target === "_blank" ? ' target="_blank" rel="noopener noreferrer"' :
       link.target === "_self" ? ' target="_self"' : "";
-    return `<a class="${cls}"${attrs} href="${esc(folioStaticHref(base, link.href, kind))}"${target}>${content}</a>`;
+    return `<a class="${cls}"${attrs} href="${esc(folioStaticHref(base, link.href, kind, trailingSlash))}"${target}>${content}</a>`;
   };
   const entries = rows.map(({ row, link, tags, meta, number, category, titleLang, group, split, coverAlt }) => {
     const kind = "path" in row ? "route" : undefined;
@@ -44,7 +45,7 @@ export function renderFolioStaticEntryList({ base = "/", pagination, ...props }:
   }).join("");
   const list = `<div class="${classes}">${entries}</div>`;
   if (page.pageCount <= 1) return list;
-  const href = (path: string) => esc(staticPath(listDestination(path).href));
+  const href = (path: string) => esc(listDestination(path).href);
   return list + '<nav class="folio-list-pagination" aria-label="列表分页">' +
     (page.previous ? `<a href="${href(page.previous)}" rel="prev">上一页</a>` : "") +
     `<a href="${href(page.current)}" aria-current="page">第 ${page.number} 页 / 共 ${page.pageCount} 页</a>` +

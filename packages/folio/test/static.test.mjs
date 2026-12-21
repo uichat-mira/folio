@@ -23,6 +23,7 @@ const template = `<!doctype html><html><head><title>Old</title><meta name="descr
 function context(outDir = "/tmp/folio") {
   return {
     config: {
+      trailingSlash: true,
       title: "Folio",
       description: "Docs runtime",
       siteUrl: "https://example.com",

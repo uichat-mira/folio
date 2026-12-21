@@ -1,4 +1,4 @@
-import { folioNavHref, staticPath } from "./paths";
+import { folioNavHref, pageHref } from "./paths";
 import type {
   FolioDoc,
   FolioNavigationChild,
@@ -101,7 +101,7 @@ function resolveActiveMatch(
 function resolveNavigationDestination(
   item: FolioNavigationItem,
   docs: readonly FolioDoc[],
-  formatHref: typeof staticPath,
+  formatHref: typeof pageHref,
 ): { href: string; collectionRoot?: string } | undefined {
   const explicitHref =
     typeof item.href === "string" && item.href.trim()
@@ -127,7 +127,7 @@ function resolveNavigationDestination(
 
 function resolveEntries(
   children: readonly FolioNavigationChild[] | undefined,
-  formatHref: typeof staticPath,
+  formatHref: typeof pageHref,
 ): FolioNavMenuEntry[] {
   if (!Array.isArray(children)) return [];
 
@@ -190,16 +190,17 @@ function resolvePanel(
 export function resolveFolioNavigation(
   items: readonly FolioNavigationItem[] | undefined,
   docs: readonly FolioDoc[] = [],
-  target: "router" | "static" = "router",
+  trailingSlash = false,
 ): FolioResolvedNavItem[] {
-  const formatHref: typeof staticPath = target === "router" ? folioNavHref : (value, kind) => {
+  const formatHref: typeof pageHref = (value, kind) => {
+    if (!trailingSlash) return folioNavHref(value);
     // Explicit links can name known documents whose slug resembles a file.
     const path = value.split(/[?#]/, 1)[0];
     if (!kind && path.startsWith("/") && path.includes(".") &&
         docs.some(doc => folioNavHref(doc.path) === folioNavHref(path))) {
-      return staticPath(value, "route");
+      return pageHref(value, "route", trailingSlash);
     }
-    return staticPath(value, kind);
+    return pageHref(value, kind, trailingSlash);
   };
   if (!Array.isArray(items)) return [];
 

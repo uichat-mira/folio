@@ -67,7 +67,7 @@ function withSite(run, { siteConfig = config, siteDocs = docs, base = "/moyu/" }
     mkdirSync(outDir, { recursive: true });
     writeFileSync(resolve(outDir, "index.html"), template, "utf8");
     return run({
-      context: { config: siteConfig, docs: siteDocs, roots: [], base, outDir },
+      context: { config: { trailingSlash: true, ...siteConfig }, docs: siteDocs, roots: [], base, outDir },
       read: (path) => readFileSync(resolve(outDir, path), "utf8"),
       exists: (path) => existsSync(resolve(outDir, path)),
     });

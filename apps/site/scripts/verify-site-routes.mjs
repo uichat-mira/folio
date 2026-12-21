@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { statSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveGithubPagesBase } from "@uichat-mira/folio";
@@ -10,7 +10,7 @@ const content = resolve(site, "content");
 const base = process.env.FOLIO_SITE_BASE ?? resolveGithubPagesBase(process.env.GITHUB_REPOSITORY);
 const baseSegments = base.split("/").filter(Boolean);
 const basePath = baseSegments.length ? "/" + baseSegments.join("/") + "/" : "/";
-const routeFile = (route) => route === "/" ? join(dist, "index.html") : join(dist, route.slice(1), "index.html");
+const routeFile = (route) => route === "/" ? join(dist, "index.html") : join(dist, route.slice(1) + ".html");
 
 function page(route) {
   const file = routeFile(route);
@@ -62,15 +62,15 @@ assert.doesNotMatch(article, /folio-doc-toolbar|folio-eyebrow/);
 assert.doesNotMatch(about, /folio-doc-toolbar|folio-prerender__eyebrow/);
 assert.match(category, /folio-archive-page/);
 assert.match(category, /folio-entry-list/);
-assert.match(category, /href="[^"]*\/blogs\/content-stays-in-git\/"/);
-assert.match(category, /href="[^"]*\/blogs\/one-markdown-many-surfaces\/"/);
+assert.match(category, /href="[^"]*\/blogs\/content-stays-in-git"/);
+assert.match(category, /href="[^"]*\/blogs\/one-markdown-many-surfaces"/);
 assert.match(tag, /folio-archive-page/);
-assert.match(tag, /href="[^"]*\/blogs\/why-folio\/"/);
-assert.match(tag, /href="[^"]*\/blogs\/content-stays-in-git\/"/);
+assert.match(tag, /href="[^"]*\/blogs\/why-folio"/);
+assert.match(tag, /href="[^"]*\/blogs\/content-stays-in-git"/);
 assert.match(sitemap, /\/blogs\/category\//);
 assert.match(sitemap, /\/blogs\/tag\//);
 assert.match(notFound, /noindex,nofollow/);
-assert.match(sitemap, /\/about\/?<\/loc>/);
+assert.match(sitemap, /\/about<\/loc>/);
 assert.doesNotMatch(sitemap, /\/(?:showcase|projects)(?:\/|<)/);
 for(const removed of ["showcase","projects"]) {
   assert.ok(!existsSync(join(dist,removed)), "Retired route still exists: " + removed);
@@ -98,9 +98,9 @@ for(const file of htmlFiles) {
     const inner = href.slice(basePath.length).split(/[?#]/,1)[0];
     if(!inner || inner.includes("..")) continue;
     const path = join(dist,decodeURIComponent(inner));
-    if(existsSync(join(path,"index.html")) && !inner.endsWith("/")) {
-      broken.push(relative(dist,file)+" -> missing directory slash "+href);
-    } else if(!existsSync(path) && !existsSync(join(path,"index.html")) && !existsSync(path+".html")) {
+    if(inner.endsWith("/")) {
+      broken.push(relative(dist,file)+" -> unexpected directory slash "+href);
+    } else if(!existsSync(path+".html") && !(existsSync(path) && statSync(path).isFile())) {
       broken.push(relative(dist,file)+" -> "+href);
     }
   }

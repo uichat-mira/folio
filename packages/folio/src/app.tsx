@@ -1,4 +1,5 @@
-import { folioNavHref } from "./core/paths";
+import { TrailingSlash } from "./ui/RouteLink";
+import { folioNavHref, pageHref } from "./core/paths";
 import {
   useEffect,
   useLayoutEffect,
@@ -238,14 +239,14 @@ function Shell({
     if (!searchEnabled) return;
     const instance = createFolioSearch({
       source: source ?? createFolioDocsSource(docs),
-      onNavigate: source ? undefined : item => navigate(folioNavHref(item.href)),
+      onNavigate: source ? undefined : item => navigate(pageHref(item.href, "route", config.trailingSlash)),
     });
     search.current = instance;
     return () => {
       instance.destroy();
       search.current = null;
     };
-  }, [searchEnabled, source, docs, navigate]);
+  }, [searchEnabled, source, docs, navigate, config.trailingSlash]);
   useEffect(() => {
     search.current?.close();
     window.scrollTo(0, 0);
@@ -379,7 +380,9 @@ export function FolioApp({
       <FolioNavigationStateProvider>
         <FolioAppearanceProvider config={config} ui={ui}>
           <DocumentBase.Provider value={basename}>
-            <Shell config={config} docs={docs} slots={slots} ui={ui} />
+            <TrailingSlash.Provider value={config.trailingSlash ?? false}>
+              <Shell config={config} docs={docs} slots={slots} ui={ui} />
+            </TrailingSlash.Provider>
           </DocumentBase.Provider>
         </FolioAppearanceProvider>
       </FolioNavigationStateProvider>

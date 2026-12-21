@@ -1,5 +1,6 @@
+import { RouteLink as Link } from "../RouteLink";
 import { folioStaticHref } from "../../core/paths";
-import { useHref, Link } from "react-router-dom";
+import { useHref } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { FolioConfig, FolioFooterLink } from "../../types";
 
@@ -27,7 +28,7 @@ function FooterAnchor({
     rel: newTab ? "noopener noreferrer" : undefined,
   };
   if (href.startsWith("/") && !href.startsWith("//")) {
-    return <Link to={href} {...options}>{children}</Link>;
+    return <Link page={false} to={href} {...options}>{children}</Link>;
   }
   return <a href={href} {...options}>{children}</a>;
 }

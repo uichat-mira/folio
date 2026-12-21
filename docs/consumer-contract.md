@@ -440,7 +440,7 @@ This slot is part of the npm `0.2.0` contract; historical `0.1.1` does not inclu
 
 ## Static output: default shell vs custom routes
 
-The Vite plugin writes directory-style HTML for every route (`<route>/index.html`) plus `404.html`, and, when `siteUrl` is configured, `sitemap.xml` and `robots.txt`. All routes share the same metadata pipeline: title, description, robots, canonical, Open Graph, Twitter Card, and JSON-LD.
+The Vite plugin writes `index.html` for the home page and `<route>.html` for other pages by default plus `404.html`, and, when `siteUrl` is configured, `sitemap.xml` and `robots.txt`. All routes share the same metadata pipeline: title, description, robots, canonical, Open Graph, Twitter Card, and JSON-LD.
 
 ### Default document shell (`staticRoutes: true`)
 
@@ -504,7 +504,16 @@ The official `apps/site` uses this mode: its static document pages contain the a
 
 ### Trailing slashes
 
-Static page links target generated directory indexes directly. Both /docs/intro and /docs/intro/ emit /docs/intro/ under the deployment base. React Router owns its basename and uses slashless route keys. Never depend on a host redirect or a SPA fallback. Use folioStaticHref(base, path) for native links in custom templates. Root-relative filenames keep their extension. For dotted page slugs pass "route", for extensionless assets pass "asset". Relative URLs, fragments, query-only links and external URLs remain author-owned. Use staticBase for standalone Markdown rendering. Caller-supplied HTML is untouched.
+Folio 0.6.0 uses `config.trailingSlash` for generated links, HTML output, canonical URLs, Open Graph, JSON-LD, sitemaps and feed permalinks. Route keys stay slashless. The deployment root keeps its final slash in both modes.
+
+| `trailingSlash` | File | Public URL with base `/library/` |
+| --- | --- | --- |
+| omitted or `false` | `blogs/hello.html` | `/library/blogs/hello` |
+| `true` | `blogs/hello/index.html` | `/library/blogs/hello/` |
+
+File mode requires a host that serves `hello.html` at `hello`. The home page and error page reserve `index.html` and `404.html`. Deploy to a clean output directory so obsolete directory indexes cannot serve stale pages. For an existing GitHub Pages site, keep `trailingSlash: true` until you have a migration plan for existing directory links. A request for `/hello/` can otherwise return 404.
+
+Pass the same config to FolioApp and the Vite plugin. For custom templates use `folioStaticHref(base, path, "route", config.trailingSlash)` or pass `"asset"` for extensionless files. Standalone static lists and readers take `base` and `trailingSlash`. Markdown takes `staticBase` and `trailingSlash`. External URLs, relative links, query-only links, fragments, raw HTML and final pagination callback URLs remain author-owned.
 
 ### Heading anchors and TOC
 
@@ -885,7 +894,7 @@ the same manifest version does not add them.
 | Concern | Static publication | React portal |
 | --- | --- | --- |
 | Page ownership | Compose the static header, entry list, article reader and footer from `@uichat-mira/folio/vite` at build time. Put the reader inside one host main. | Keep the built-in document routes. Add consumer pages via `slots.pages` and use `FolioEntryList` and `FolioArticleReader` from the package root. |
-| Routing | Give the build its deployment base and pass site-relative links. Folio formats directory links automatically. | Set `basePath` once from Vite's base. Use route paths without this prefix and configure the host's SPA fallback for direct requests. |
+| Routing | Give the build its deployment base and pass site-relative links. Folio formats links according to `config.trailingSlash`. | Set `basePath` once from Vite's base. Use route paths without this prefix and configure the host's SPA fallback for direct requests. |
 | Reading | Use `as: "article"` and `bodyAttributes` to mark extractable prose separately from credits and recommendations. | Use `as="article"` inside an existing main. Keep the default reader element when it owns the landmark. |
 | Presentation | Wrap in `.folio-scope`, import tokens first, then just the required component styles. | Retain the aggregate sheet for an application that owns the page. |
 | Interaction | Import appearance and header enhancement from the public `/shell` entry and search from `/search`. Keep a real link for no-script navigation. | Keep the existing app controls. A custom search source can opt into the same dialog. |

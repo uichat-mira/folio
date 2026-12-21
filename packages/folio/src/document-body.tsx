@@ -1,5 +1,6 @@
 import { readerBody, type FolioReaderBodyOptions } from "./core/article-reader";
 import { createContext, useContext, type ReactNode } from "react";
+import { TrailingSlash } from "./ui/RouteLink";
 import { FolioMarkdown } from "./markdown-react";
 import { FolioDocMeta } from "./ui/doc-meta";
 import type { FolioDoc } from "./types";
@@ -20,10 +21,11 @@ export function FolioDocumentBody({
   children?: ReactNode;
   metadata?: ReactNode;
 }) {
+  const trailingSlash = useContext(TrailingSlash);
   const staticBase = useContext(DocumentBase);
   const { bodyAs: Body, attributes } = readerBody(options);
   const content = children == null
-    ? <FolioMarkdown as={Body} {...attributes} source={doc.body} options={{ removeH1: true, staticBase }} />
+    ? <FolioMarkdown as={Body} {...attributes} source={doc.body} options={{ removeH1: true, staticBase, trailingSlash }} />
     : options.bodyAs || options.bodyAttributes
       ? <Body className="folio-markdown" {...attributes}>{children}</Body>
       : children;

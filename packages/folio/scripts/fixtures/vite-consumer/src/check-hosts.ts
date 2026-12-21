@@ -42,13 +42,13 @@ export async function checkHosts(frame: HTMLIFrameElement) {
     check(!page().querySelector("[data-folio-action]"), "unexpected enhancement");
     const list = find("main a.folio-entry");
     check(list.innerText.includes("Evening notes") && list.offsetWidth, "visible list");
-    await navigate("docs/publication/", () => list.click());
+    await navigate("docs/publication", () => list.click());
     article();
     await navigate("", () => find("header .folio-brand").click());
     find(".folio-static-mobile > summary").click();
     const link = find(".folio-static-mobile nav a");
     check(link.offsetWidth, "native menu");
-    await navigate("docs/publication/", () => link.click());
+    await navigate("docs/publication", () => link.click());
     article();
 
     stage = "enhanced static";
@@ -77,25 +77,27 @@ export async function checkHosts(frame: HTMLIFrameElement) {
     input.value = "Evening";
     input.dispatchEvent(new Event("input"));
     await until(() => page().querySelector('[role="option"]'), "search results");
-    await navigate("docs/publication/", () => find('[role="option"]').click());
+    await navigate("docs/publication", () => find('[role="option"]').click());
     article();
     check(find(".folio-scope").dataset.folioTheme === choice, "theme after navigation");
 
     stage = "React portal";
     frame.width = "1280";
-    await navigate("portal/");
-    await until(() => page().querySelector("main a.folio-entry"), "portal list");
-    const initial = page();
-    find("main a.folio-entry").click();
-    await until(() => page().querySelector("#portal-body"), "embedded reader");
-    check(page() === initial && location().pathname === base + "portal/read", "router base");
-    check(page().querySelectorAll("main").length === 1 &&
-      find("main article #portal-body").innerText.trim() === "The last paragraph.", "reader content");
-    find("main article a").click();
-    await until(() => page().querySelectorAll("main a.folio-entry").length === 2, "back to list");
-    page().querySelectorAll<HTMLElement>("main a.folio-entry")[1].click();
-    await until(() => page().querySelector("main .folio-markdown"), "FolioApp reader");
-    check(page() === initial && location().pathname === base + "blogs/essay" &&
-      find("main .folio-markdown").innerText.includes("The last paragraph."), "built-in route");
+    for (const slash of ["", "/"]) {
+      await navigate("portal/", () => { frame.src = base + "portal/" + (slash ? "?directory" : ""); });
+      await until(() => page().querySelector("main a.folio-entry"), "portal list");
+      const initial = page();
+      find("main a.folio-entry").click();
+      await until(() => page().querySelector("#portal-body"), "embedded reader");
+      check(page() === initial && location().pathname === base + "portal/read" + slash, "router base");
+      check(page().querySelectorAll("main").length === 1 &&
+        find("main article #portal-body").innerText.trim() === "The last paragraph.", "reader content");
+      find("main article a").click();
+      await until(() => page().querySelectorAll("main a.folio-entry").length === 2, "back to list");
+      page().querySelectorAll<HTMLElement>("main a.folio-entry")[1].click();
+      await until(() => page().querySelector("main .folio-markdown"), "FolioApp reader");
+      check(page() === initial && location().pathname === base + "blogs/essay" + slash &&
+        find("main .folio-markdown").innerText.includes("The last paragraph."), "built-in route");
+    }
   }
 }

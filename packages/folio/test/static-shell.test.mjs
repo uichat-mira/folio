@@ -8,6 +8,7 @@ import { renderFolioStaticHeader, renderFolioStaticFooter } from "@uichat-mira/f
 import { shareFolioPage } from "@uichat-mira/folio/shell";
 
 const config = {
+  trailingSlash: true,
   title: "A & B", description: "Library",
   navigation: [
     { label: "Read", collection: "/docs" },
@@ -63,8 +64,7 @@ for (const base of ["/", "/folio/"]) {
     // The static summary is a native toggle. Check destinations per viewport.
     for (const label of ["主导航", "移动端主导航"]) {
       const nav = html => html.split('aria-label="' + label + '"')[1].split("</nav>")[0];
-      const expected = hrefs(nav(react)).map(href =>
-        href.startsWith(base) && !href.endsWith("/") ? href + "/" : href);
+      const expected = hrefs(nav(react));
       assert.deepEqual([...new Set(hrefs(nav(header)))], [...new Set(expected)]);
       assert.ok(hrefs(nav(header)).includes(base + "works/"));
     }

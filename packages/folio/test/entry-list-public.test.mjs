@@ -130,16 +130,13 @@ for (const base of ["/", "/library/"]) {
       };
       const react = renderAt(base, props);
       const html = renderFolioStaticEntryList({ base, ...props });
-      // Native links address directories. Router links keep logical route keys.
       const snapshot = value => value.slice(value.indexOf('<div class="folio-entry-list'))
         .replaceAll(' data-discover="true"', "").replaceAll("/>", ">").replaceAll("dateTime=", "datetime=");
-      assert.equal(snapshot(html), snapshot(react)
-        .replace("read?from=", "read/?from=").replace('authors/ann"', 'authors/ann/"')
-        .replace("authors/li#bio", "authors/li/#bio").replace('tags/time"', 'tags/time/"'));
+      assert.equal(snapshot(html), snapshot(react));
       assert.match(html, /<div class="folio-entry" data-group="letters">/);
       assert.match(html, /<h3 class="folio-entry-title" lang="en">/);
-      assert.ok(html.includes('href="' + base + 'read/?from=list&amp;issue=2#part/"'));
-      assert.ok(html.includes('href="' + base + 'authors/li/#bio"'));
+      assert.ok(html.includes('href="' + base + 'read?from=list&amp;issue=2#part/"'));
+      assert.ok(html.includes('href="' + base + 'authors/li#bio"'));
       assert.equal((html.match(/class="folio-entry-meta-link"/g) ?? []).length, 2);
       assert.equal(html.includes('src="' + base + 'cover.jpg?size=sm"'), variant === "shelf");
       assert.match(html, />09<.*Time &amp; Place.*>10<.*一起学智能体/);

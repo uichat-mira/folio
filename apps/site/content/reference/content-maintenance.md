@@ -55,7 +55,7 @@ tags:
 1. **先核对事实**：以当前 `dev` 的 `README.md`、`packages/folio/src`、公开导出、`apps/site/folio.config.ts`、`apps/site/vite.config.ts` 和真实构建结果为准。
 2. **区分源码与发布**：以 [消费者契约](https://github.com/uichat-mira/folio/blob/dev/docs/consumer-contract.md) 为单一权威，准确标注 npm 0.1.1 与 dev 能力差异；各页按需链接与简述，不复制第二份全量矩阵。`status: published` 不等于 npm API 已发布。
 3. **不把规划写成事实**：未实现能力、路线图和第三方研究必须标注状态与来源。
-4. **内部链接用真实路由**：跨分区链接使用 `/guide/...`、`/reference/...` 等以 `/` 开头的站点 route；官方站会在渲染时映射到 GitHub Pages base，不要写死 `/folio/`。避免依赖目录相对链接，因为静态尾斜杠与 React 路由解析不同。移动页面时同步更新所有引用。
+4. **内部链接用真实路由**：跨分区链接使用 `/guide/...`、`/reference/...` 等以 `/` 开头的站点 route；官方站会在渲染时映射到 GitHub Pages base，不要写死 `/folio/`。文件式和目录式地址解析相对路径的方式不同，建议使用站点根路径链接。移动页面时同步更新所有引用。
 5. **代码示例可执行**：命令、字段和导出必须对应当前源码；已发布与未发布示例分开说明。
 6. **不重复维护政策**：Organization 政策、Issue 合同和发布流程链接到其所有者，不在站点内容中复制。
 7. **更新责任**：公开行为、配置或构建产物变化时，同步维护权威消费者契约和对应 Guide/Reference；不在本页重复维护当前全部文件清单。

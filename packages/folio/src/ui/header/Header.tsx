@@ -71,8 +71,8 @@ export function FolioHeader({
   const idBase = useId();
 
   const items = useMemo(
-    () => resolveFolioNavigation(navigation, docs),
-    [navigation, docs],
+    () => resolveFolioNavigation(navigation, docs, config.trailingSlash),
+    [navigation, docs, config.trailingSlash],
   );
 
   const cancelScheduledClose = useCallback(() => {

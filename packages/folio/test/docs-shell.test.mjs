@@ -57,7 +57,7 @@ test("Folio core static docs match the uncluttered runtime; articles retain thei
       title: "关于", group: "Folio", sourcePath: "about.md", collection: undefined,
     };
     writeFolioStaticSite({
-      config: { title: "Folio", description: "Test", siteUrl: "https://example.com" },
+      config: { trailingSlash: true, title: "Folio", description: "Test", siteUrl: "https://example.com" },
       docs: [...docs, article, page], roots: [], base: "/", outDir: dir,
     });
     const docHtml = readFileSync(resolve(dir, "reference/vite/index.html"), "utf8");

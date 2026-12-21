@@ -7,6 +7,7 @@ import { folioStaticHref } from "./paths";
 export type FolioMarkdownRenderOptions = {
   /** Resolve site-root links and images when emitting standalone HTML. */
   staticBase?: string;
+  trailingSlash?: boolean;
   removeH1?: boolean;
   headingAnchors?: boolean;
 };
@@ -172,7 +173,7 @@ export function renderFolioMarkdown(
   if (base !== undefined) {
     const link = renderer.link.bind(renderer);
     const image = renderer.image.bind(renderer);
-    renderer.link = token => link({ ...token, href: folioStaticHref(base, token.href) });
+    renderer.link = token => link({ ...token, href: folioStaticHref(base, token.href, "link", options.trailingSlash) });
     renderer.image = token => image({ ...token, href: folioStaticHref(base, token.href, "asset") });
   }
   // Tables keep their semantics but scroll inside the reading column: their

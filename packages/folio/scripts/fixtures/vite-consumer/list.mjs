@@ -21,7 +21,7 @@ for (const base of ["/", "/library/"]) {
     pagination: { page: 2, pageSize: 1, hrefForPage: n => base + "?page=" + n },
   });
   const links = [...list.matchAll(/<a [^>]*href="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(links, ["essay/?src=home&amp;issue=2#intro", "authors/one/", "authors/two/#bio", "?page=1", "?page=2"].map(path => base + path));
+  assert.deepEqual(links, ["essay?src=home&amp;issue=2#intro", "authors/one", "authors/two#bio", "?page=1", "?page=2"].map(path => base + path));
   assert.match(list, /data-group="letters".*>02<.*<h3 class="folio-entry-title" lang="en">.*An essay &amp; reply/);
   assert.doesNotMatch(list, /Excluded|<script|<a\b(?:(?!<\/a>)[\s\S])*<a\b/);
   mkdirSync(out, { recursive: true });

@@ -389,6 +389,8 @@ export type FolioAppearanceConfig = {
 };
 
 export type FolioConfig = {
+  /** Emit /page/index.html and /page/ instead of /page.html and /page. */
+  trailingSlash?: boolean;
   title: string;
   description: string;
   /**

@@ -1,10 +1,10 @@
-import { folioNavHref, type FolioDoc } from "@uichat-mira/folio";
+import { folioStaticHref, type FolioDoc, type FolioConfig } from "@uichat-mira/folio";
 import { Link, useLocation } from "react-router-dom";
 import { ThemeExplorerGate, ThemePreviewHome } from "./ThemeExplorer";
 import { DesignMobileMotion } from "./DesignMobileMotion";
 import { ClosingSignal } from "./ClosingSignal";
 
-type HomePageProps = { docs: FolioDoc[]; routeHref?: (path: string) => string };
+type HomePageProps = { docs: FolioDoc[]; trailingSlash?: FolioConfig["trailingSlash"] };
 
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return (
@@ -38,7 +38,8 @@ const publishSteps = [
   { number: "05", title: "构建发布", detail: "确定性产物，进入门户" },
 ] as const;
 
-export function HomePage({ docs, routeHref = folioNavHref }: HomePageProps) {
+export function HomePage({ docs, trailingSlash }: HomePageProps) {
+  const routeHref = (path: string) => folioStaticHref("/", path, "route", trailingSlash);
   const location = useLocation();
   // This URL remains the normal Folio homepage for all other visitors.
   // The query mode is used only inside the Design panel's real phone iframe.

@@ -12,8 +12,8 @@ export type FolioStaticHeaderOptions = {
   actionsHtml?: string;
 };
 
-function urls(base: string) {
-  return (path: string, kind?: "asset") => esc(folioStaticHref(base, path, kind));
+function urls(base: string, trailingSlash?: boolean) {
+  return (path: string, kind?: "asset") => esc(folioStaticHref(base, path, kind, trailingSlash));
 }
 
 function navItem(item: FolioResolvedNavItem, path: string, base: string, mobile: boolean) {
@@ -56,8 +56,8 @@ export function renderFolioStaticHeader(
   { config, base = "/", docs = [] }: Site & { docs?: readonly FolioDoc[] },
   { pathname = "/", brandHtml, actionsHtml }: FolioStaticHeaderOptions = {},
 ): string {
-  const url = urls(base);
-  const items = resolveFolioNavigation(config.navigation, docs, "static");
+  const url = urls(base, config.trailingSlash);
+  const items = resolveFolioNavigation(config.navigation, docs, config.trailingSlash);
   const brand = brandHtml ?? (config.logo ? `<img src="${url(config.logo, "asset")}" alt="">` : "") + `<span>${esc(config.title)}</span>`;
   const github = config.github ? `<a href="${url(config.github)}">GitHub</a>` : "";
   const desktop = items.map(item => `<li>${navItem(item, pathname, base, false)}</li>`).join("");
@@ -85,7 +85,7 @@ export function renderFolioStaticFooter({ config, base = "/" }: Site): string {
   const { footer } = config;
   if (footer === false) return "";
   if (typeof footer !== "object") return `<footer class="folio-footer">${esc(footer ?? "Built with Folio.")}</footer>`;
-  const url = urls(base);
+  const url = urls(base, config.trailingSlash);
   const link = ({ label, href, newTab }: FolioFooterLink) =>
     `<a href="${url(href)}"${newTab ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(label)}</a>`;
   const { brand, groups = [], legal } = footer;

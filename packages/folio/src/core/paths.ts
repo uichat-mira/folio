@@ -31,13 +31,14 @@ export function withDeploymentBase(base: string, href: string): string {
 
 type LinkKind = "link" | "route" | "asset";
 
-export function staticPath(value: string, kind: LinkKind = "link"): string {
+/** Format a destination before adding the deployment base or Router basename. */
+export function pageHref(value: string, kind: LinkKind = "link", trailingSlash = false): string {
   if (kind === "asset" || external.test(value) || /^[?#]/.test(value)) return value;
   if (kind === "link" && !value.startsWith("/")) return value;
   const [path, suffix] = splitSuffix(value);
   if (kind === "link" && /\.[^./]+$/.test(path)) return value;
   const key = normalizeRoutePath(path);
-  return (key === "/" ? key : key + "/") + suffix;
+  return (trailingSlash && key !== "/" ? key + "/" : key) + suffix;
 }
 
 /**
@@ -48,6 +49,7 @@ export function folioStaticHref(
   base: string,
   value: string,
   kind: LinkKind = "link",
+  trailingSlash = false,
 ): string {
-  return withDeploymentBase(base, staticPath(value, kind));
+  return withDeploymentBase(base, pageHref(value, kind, trailingSlash));
 }

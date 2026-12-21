@@ -1,6 +1,5 @@
+import { RouteLink as Link } from "../RouteLink";
 import type { MouseEvent, Ref } from "react";
-import { Link } from "react-router-dom";
-import { folioNavHref } from "../../core/paths";
 import { folioArticleArchiveRoutePath } from "../../core/archive-routes";
 import type { FolioArticleArchiveGroup } from "../../core/article-archive";
 import type { FolioCollectionIndex } from "../../core/collection-index";
@@ -57,7 +56,7 @@ export function FolioArchiveCategoryRow({
         <li>
           <Link
             className="folio-archive-chip"
-            to={folioNavHref(collection.path)}
+            to={collection.path}
             aria-current={activeId ? undefined : "true"}
             onClick={onSelect ? (event) => select(event, null) : undefined}
           >
@@ -68,9 +67,7 @@ export function FolioArchiveCategoryRow({
           <li key={group.id}>
             <Link
               className="folio-archive-chip"
-              to={folioNavHref(
-                folioArticleArchiveRoutePath(collection.path, "category", group.slug),
-              )}
+              to={folioArticleArchiveRoutePath(collection.path, "category", group.slug)}
               aria-current={group.id === activeId ? "true" : undefined}
               onClick={onSelect ? (event) => select(event, group) : undefined}
             >
@@ -96,7 +93,7 @@ export function FolioArticleTags({
     <nav className="folio-article-tags" aria-label="文章标签">
       <span className="folio-article-tags__label">{label}</span>
       {links.map((link) => (
-        <Link className="folio-article-tag" to={folioNavHref(link.href)} key={link.href}>
+        <Link className="folio-article-tag" to={link.href} key={link.href}>
           {link.label}
         </Link>
       ))}
@@ -129,7 +126,7 @@ export function FolioArticleArchivePage({
         <p>
           {collection.title} · {category ? "分类" : "标签"}归档 · 共 {group.docs.length} 篇文章
         </p>
-        <Link className="folio-archive-back" to={folioNavHref(collection.path)}>
+        <Link className="folio-archive-back" to={collection.path}>
           返回{collection.title} <span aria-hidden="true">↗</span>
         </Link>
       </header>
