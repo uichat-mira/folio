@@ -87,6 +87,7 @@ function runBuild(
     outDir,
     staticMode,
     homeMode = "default",
+    base = STATIC_BASE,
     seoMode = false,
     contentDir = "content",
     feedsMode = false,
@@ -107,7 +108,7 @@ function runBuild(
         ...process.env,
         FOLIO_CONSUMER_OUT_DIR: outDir,
         FOLIO_CONSUMER_CONTENT_DIR: contentDir,
-        FOLIO_CONSUMER_BASE: STATIC_BASE,
+        FOLIO_CONSUMER_BASE: base,
         FOLIO_CONSUMER_SITE_URL: STATIC_SITE_URL,
         FOLIO_CONSUMER_STATIC: staticMode ? "on" : "off",
         FOLIO_CONSUMER_HOME_MODE: homeMode,
@@ -178,6 +179,48 @@ function alternateHrefs(html) {
   );
 }
 
+// Parse actual emitted attributes, including escaped query strings. Preserve
+// duplicates until after checking counts so stale template tags cannot hide.
+function checkImages(html, url, type, width, height) {
+  const expected = new Map([
+    ["og:image", url], ["og:image:secure_url", url], ["twitter:image", url],
+    ["og:image:type", type], ["og:image:width", width], ["og:image:height", height],
+  ]);
+  for (const [tag] of html.split("</head>")[0].matchAll(/<meta\b[^>]*>/gi)) {
+    const meta = parseXml(tag.replace(/\/?>$/, "/>"));
+    const key = xmlAttribute(meta, "property") ?? xmlAttribute(meta, "name");
+    if (!key?.startsWith("og:image") && key !== "twitter:image") continue;
+    const value = xmlAttribute(meta, "content");
+    check("static:images", expected.get(key) !== undefined && value === String(expected.get(key)),
+      "unexpected or duplicate " + key + "=" + value + " on " + url);
+    expected.delete(key);
+  }
+  for (const [key, value] of expected) {
+    check("static:images", value === undefined, "missing " + key + " on " + url);
+  }
+}
+
+function verifyShareImages(viteCli, appDir, log) {
+  for (const base of ["/", STATIC_BASE]) {
+    const dir = runBuild(viteCli, appDir, {
+      outDir: "dist-static-share", staticMode: true, homeMode: "share", base,
+    });
+    const read = path => readGenerated("static:images", join(dir, path, "index.html"), path);
+    const prefix = STATIC_SITE_URL + base;
+    checkImages(read("default"), prefix + "logo.png", "image/png", 420, 420);
+    checkImages(read(""), prefix + "replacement.webp");
+    const issue = read("issue");
+    checkImages(issue, prefix + "cover.webp", "image/webp", 1086, 1448);
+    const ld = parseJsonLdScript("static:images", issue);
+    check("static:images", ld.image === "https://example.test/editorial.jpg" && ld.name === "A $& B",
+      "custom JSON-LD changed");
+    checkImages(read("external"), "https://cdn.example.test/book?id=1&v=2", "image/jpeg", 1200, 630);
+    checkImages(read("unknown"), prefix + "unmeasured.png");
+    checkImages(read("invalid"), prefix + "bad.png");
+    log("[static:images] PNG, WebP, external, home override, unknown and invalid passed at " + base);
+  }
+}
+
 export function verifyStaticConsumer({ consumerDir, appDir, log }) {
   const viteCli = join(consumerDir, "node_modules", "vite", "bin", "vite.js");
   check(
@@ -243,6 +286,7 @@ export function verifyStaticConsumer({ consumerDir, appDir, log }) {
     join(distDir, "index.html"),
     "the home page",
   );
+  checkImages(staticIndex);
   const assetRefs = [
     ...staticIndex.matchAll(/["'](\/folio-smoke\/assets\/[^"']+\.js)["']/g),
   ].map((match) => match[1]);
@@ -929,6 +973,8 @@ export function verifyStaticConsumer({ consumerDir, appDir, log }) {
     "a static-only home override changed the sitemap route set",
   );
   log("[static]   ok  static-only home override keeps every other route, canonical and sitemap entry");
+
+  verifyShareImages(viteCli, appDir, log);
 
   // FOL-027: the same installed tarball must project real content metadata in
   // SEO mode. A separate `content-seo` fixture keeps every assertion above

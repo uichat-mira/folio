@@ -57,6 +57,8 @@ export type FolioStaticRoute = {
   body: string;
   type?: string;
   image?: string;
+  /** Measurements of this route's resolved image, supplied by the publisher. */
+  imageMetadata?: FolioStaticImageMetadata;
   robots?: string;
   jsonLd?: unknown;
   /**
@@ -101,6 +103,7 @@ export type FolioStaticBuildOptions = {
   locale?: string;
   siteName?: string;
   defaultImage?: string;
+  /** Measurements of defaultImage (or config.logo), never of an unrelated cover. */
   image?: FolioStaticImageMetadata;
   twitterCard?: "summary" | "summary_large_image";
   title?: (route: FolioStaticRoute, config: FolioConfig) => string;
@@ -210,18 +213,33 @@ function buildStaticFeedPlan(
 const FOLIO_FEED_ALTERNATE_LINK =
   /<link\b(?=[^>]*\brel\s*=\s*["']alternate["'])(?=[^>]*\btype\s*=\s*["']application\/(?:rss|atom)\+xml["'])[^>]*>\s*/gi;
 
-function resolveImage(
-  route: FolioStaticRoute,
+function resolveImageUrl(
+  value: string | undefined,
   context: FolioStaticBuildContext,
-  options: FolioStaticBuildOptions,
 ): string | undefined {
-  const value = route.image || options.defaultImage || context.config.logo;
   if (!value) return undefined;
   if (/^https?:\/\//i.test(value) || /^data:image\//i.test(value)) return value;
   if (!context.config.siteUrl) {
     return `${normalizeBase(context.base)}/${value.replace(/^\/+/, "")}`;
   }
   return folioAbsoluteAssetUrl(context.config.siteUrl, context.base, value);
+}
+
+function imageDimension(value: number | undefined) {
+  return value !== undefined && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+}
+
+function resolveImageMetadata(
+  route: FolioStaticRoute,
+  defaults: FolioStaticImageMetadata | undefined,
+): FolioStaticImageMetadata {
+  const { type, width, height } = { ...defaults, ...route.imageMetadata };
+  return {
+    type: typeof type === "string" && /^image\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/i.test(type)
+      ? type : undefined,
+    width: imageDimension(width),
+    height: imageDimension(height),
+  };
 }
 
 export function renderFolioStaticHtml(
@@ -241,14 +259,15 @@ export function renderFolioStaticHtml(
   const canonical = context.config.siteUrl
     ? folioAbsoluteRouteUrl(context.config.siteUrl, context.base, route.path)
     : "";
-  const image = resolveImage(route, context, options);
+  const defaultImage = resolveImageUrl(options.defaultImage || context.config.logo, context);
+  const image = resolveImageUrl(route.image, context) ?? defaultImage;
+  const imageMetadata = resolveImageMetadata(route, image === defaultImage ? options.image : undefined);
   const robots = resolveFolioIndexingRobots(
     route.robots,
     folioIndexingRobots(options.siteIndexing),
   );
   const jsonLd =
     route.jsonLd ?? defaultFolioJsonLd(route, context, canonical, image);
-  const imageMetadata = options.image ?? {};
   const alternates = buildStaticFeedPlan(context, options).alternates
     .map(
       (alternate) =>
@@ -272,7 +291,10 @@ export function renderFolioStaticHtml(
       : "",
     `<meta property="og:site_name" content="${folioEscapeHtml(options.siteName || context.config.title)}">`,
     image
-      ? `<meta property="og:image" content="${folioEscapeHtml(image)}"><meta property="og:image:secure_url" content="${folioEscapeHtml(image)}">`
+      ? `<meta property="og:image" content="${folioEscapeHtml(image)}">`
+      : "",
+    image && /^https:\/\//i.test(image)
+      ? `<meta property="og:image:secure_url" content="${folioEscapeHtml(image)}">`
       : "",
     image && imageMetadata.type
       ? `<meta property="og:image:type" content="${folioEscapeHtml(imageMetadata.type)}">`
@@ -318,8 +340,9 @@ export function renderFolioStaticHtml(
     .replace(/<meta name="description"[^>]*>\s*/gi, "")
     .replace(/<meta name="robots"[^>]*>\s*/gi, "")
     .replace(/<link rel="canonical"[^>]*>\s*/gi, "")
-    .replace(/<meta property="og:[^"]+"[^>]*>\s*/gi, "")
-    .replace(/<meta name="twitter:[^"]+"[^>]*>\s*/gi, "")
+    // Match owned social tags even if the template puts content first.
+    .replace(/<meta\b(?=[^>]*\sproperty\s*=\s*["']?og:)[^>]*>\s*/gi, "")
+    .replace(/<meta\b(?=[^>]*\sname\s*=\s*["']?twitter:)[^>]*>\s*/gi, "")
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/gi, "");
 
   // Only strip when we have something to inject: with feeds omitted the page
@@ -329,7 +352,7 @@ export function renderFolioStaticHtml(
   }
 
   return html
-    .replace("</head>", `${head}</head>`)
+    .replace("</head>", () => `${head}</head>`)
     .replace(rootPlaceholder, `<div id="root">${route.body}</div>`);
 }
 
@@ -1056,6 +1079,10 @@ function applyStaticHomeOverride(
     throw new Error("folio staticRoutes.home may only override the '/' route, got " + JSON.stringify(value.path));
   }
   const merged = { ...base, ...value, path: "/" };
+  if ("image" in value && !("imageMetadata" in value) &&
+      resolveImageUrl(value.image, context) !== resolveImageUrl(base.image, context)) {
+    delete merged.imageMetadata;
+  }
   if (typeof merged.body !== "string") {
     throw new Error("folio staticRoutes.home body must be a string");
   }

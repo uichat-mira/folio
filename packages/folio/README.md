@@ -901,3 +901,41 @@ Return `{ items: [{ title, href, excerpt? }], next? }`. The optional
 `next(signal)` returns a promise for another page. Empty input skips the source
 unless it opts in with `suggestions: true`. The dialog ignores superseded
 responses and renders text with only literal `<mark>…</mark>` highlights.
+
+## Static share images (0.6 candidate)
+
+Supply measured metadata in the same route as the existing image URL:
+
+```ts
+import type { FolioStaticBuildOptions } from "@uichat-mira/folio/vite";
+
+const staticRoutes: FolioStaticBuildOptions = {
+  defaultImage: "brand.png",
+  image: { type: "image/png", width: 420, height: 420 },
+  routes: () => [
+    { path: "/", title: "Library", description: "Archive", body: "<main>Library</main>" },
+    {
+      path: "/issue", title: "Issue", description: "New essays", body: "<main>Issue</main>",
+      image: "covers/issue.webp",
+      imageMetadata: { type: "image/webp", width: 1086, height: 1448 },
+    },
+  ],
+};
+```
+
+Folio selects the route image, then `defaultImage`, then `config.logo`.
+The default document routes use `doc.cover` as their route image. Paths
+resolve against the deployment base. Absolute HTTP(S) URLs retain their
+query strings. With no resolved image, Folio emits no social image tags.
+
+Global `staticRoutes.image` describes the selected default asset only.
+When resolved URLs match exactly, `route.imageMetadata` overrides its fields
+individually. For a different URL, including a changed query string, only
+the route's own values apply. Replacing the image via `staticRoutes.home`
+also discards measurements of the previous cover. Provide positive safe
+integers in pixels and a bare image MIME type such as `image/webp`.
+Invalid or unknown fields are omitted independently. Folio does not fetch
+assets, inspect their bytes or infer a type from a filename.
+
+Open Graph and Twitter share the resolved URL. Only HTTPS images get
+`og:image:secure_url`. A custom `route.jsonLd` retains its own image.
