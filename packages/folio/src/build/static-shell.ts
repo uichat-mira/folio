@@ -1,4 +1,4 @@
-import { isFolioNavItemActive, resolveFolioNavigation, type FolioResolvedNavItem } from "../core/navigation";
+import { isFolioNavItemActive, folioNavHref, resolveHeaderNavigation, type FolioResolvedNavItem } from "../core/navigation";
 import type { FolioConfig, FolioDoc, FolioFooterLink } from "../types";
 import { folioEscapeHtml as esc, normalizeBase } from "./html";
 
@@ -25,7 +25,7 @@ function navItem(item: FolioResolvedNavItem, path: string, url: ReturnType<typeo
   }
   const name = mobile ? "folio-mobile-group" : "folio-nav-menu";
   const groups = item.groups.map(group => {
-    const entries = group.entries.filter(entry => mobile || entry.href !== item.href);
+    const entries = group.entries.filter(entry => mobile || folioNavHref(entry.href) !== folioNavHref(item.href));
     if (!entries.length) return "";
     const heading = group.label ? `<span class="${name}__${mobile ? "label" : "group-label"}">${esc(group.label)}</span>` : "";
     const links = entries.map(entry => {
@@ -56,7 +56,7 @@ export function renderFolioStaticHeader(
   { pathname = "/", brandHtml, actionsHtml }: FolioStaticHeaderOptions = {},
 ): string {
   const url = urls(base);
-  const items = resolveFolioNavigation(config.navigation ?? [], docs);
+  const items = resolveHeaderNavigation(config.navigation, docs, href => href);
   const brand = brandHtml ?? (config.logo ? `<img src="${url(config.logo)}" alt="">` : "") + `<span>${esc(config.title)}</span>`;
   const github = config.github ? `<a href="${url(config.github)}">GitHub</a>` : "";
   const desktop = items.map(item => `<li>${navItem(item, pathname, url, false)}</li>`).join("");

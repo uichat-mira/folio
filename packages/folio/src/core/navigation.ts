@@ -109,10 +109,11 @@ function resolveActiveMatch(
 function resolveNavigationDestination(
   item: FolioNavigationItem,
   docs: readonly FolioDoc[],
+  explicitLink: (path: string) => string,
 ): { href: string; collectionRoot?: string } | undefined {
   const explicitHref =
     typeof item.href === "string" && item.href.trim()
-      ? folioNavHref(item.href.trim())
+      ? explicitLink(item.href.trim())
       : undefined;
   const collection =
     typeof item.collection === "string" && item.collection.trim()
@@ -134,6 +135,7 @@ function resolveNavigationDestination(
 
 function resolveEntries(
   children: readonly FolioNavigationChild[] | undefined,
+  explicitLink: (path: string) => string,
 ): FolioNavMenuEntry[] {
   if (!Array.isArray(children)) return [];
 
@@ -147,7 +149,7 @@ function resolveEntries(
     if (!label || !href) continue;
     entries.push({
       label,
-      href: folioNavHref(href),
+      href: explicitLink(href),
       icon: typeof child.icon === "string" && child.icon ? child.icon : undefined,
       description:
         typeof child.description === "string" && child.description.trim()
@@ -197,6 +199,15 @@ export function resolveFolioNavigation(
   items: readonly FolioNavigationItem[] | undefined,
   docs: readonly FolioDoc[] = [],
 ): FolioResolvedNavItem[] {
+  return resolveHeaderNavigation(items, docs, folioNavHref);
+}
+
+// Keep static directory URLs intact. Use normalized keys only for comparisons.
+export function resolveHeaderNavigation(
+  items: readonly FolioNavigationItem[] | undefined,
+  docs: readonly FolioDoc[],
+  explicitLink: (path: string) => string,
+): FolioResolvedNavItem[] {
   if (!Array.isArray(items)) return [];
 
   const resolved: FolioResolvedNavItem[] = [];
@@ -205,12 +216,12 @@ export function resolveFolioNavigation(
     const label = item.label.trim();
     if (!label) continue;
 
-    const destination = resolveNavigationDestination(item, docs);
+    const destination = resolveNavigationDestination(item, docs, explicitLink);
     if (!destination) continue;
     const { href, collectionRoot } = destination;
 
-    const activeMatch = resolveActiveMatch(item, href, collectionRoot);
-    const entries = resolveEntries(item.children);
+    const activeMatch = resolveActiveMatch(item, folioNavHref(href), collectionRoot);
+    const entries = resolveEntries(item.children, explicitLink);
     if (entries.length === 0) {
       resolved.push({ kind: "link", label, href, activeMatch });
       continue;
@@ -222,7 +233,7 @@ export function resolveFolioNavigation(
         ? item.panel.overviewLabel.trim()
         : `全部${label}`;
 
-    if (!entries.some((entry) => entry.href === href)) {
+    if (!entries.some((entry) => folioNavHref(entry.href) === folioNavHref(href))) {
       // The overview entry is deliberately ungrouped: it is the section root,
       // not a step in any reading task.
       entries.unshift({ label: overviewLabel, href });
@@ -289,8 +300,10 @@ export function isFolioNavItemActive(
   pathname: string,
 ): boolean {
   const current = folioNavHref(pathname);
-  const matches = (href: string) =>
-    current === href || (href !== "/" && current.startsWith(`${href}/`));
+  const matches = (path: string) => {
+    const href = folioNavHref(path);
+    return current === href || (href !== "/" && current.startsWith(href + "/"));
+  };
 
   if (matches(item.href)) return true;
   // A consumer may build a resolved item by hand; treat a missing list as empty

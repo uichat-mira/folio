@@ -27,6 +27,23 @@ const docs = [{ type: "doc", title: "First", path: "/docs/first", order: 1 }];
 const hrefs = html => [...html.matchAll(/<a\b[^>]*?href="([^"]+)"/g)].map(m => m[1]).sort();
 
 for (const base of ["/", "/folio/"]) {
+  test("explicit directory links keep trailing slashes on static hosts at " + base, () => {
+    const navigation = [
+      { label: "Read", href: "/publication/" },
+      { label: "Index", href: "/index/", children: [
+        { label: "Index", href: "/index" }, { label: "Other", href: "/other/" },
+      ] },
+    ];
+    const header = renderFolioStaticHeader({ base, config: { ...config, navigation } },
+      { pathname: "/publication" });
+    const links = hrefs(header);
+    for (const path of ["publication/", "other/"]) {
+      assert.equal(links.filter(href => href === base + path).length, 2);
+    }
+    assert.equal(links.filter(href => href === base + "index/" || href === base + "index").length, 2);
+    assert.equal(header.match(/aria-current="page"/g)?.length, 2);
+  });
+
   test("React and native disclosure links agree without scripts at " + base, () => {
     const context = { config, docs, base };
     const render = element => renderToStaticMarkup(h(MemoryRouter, {
