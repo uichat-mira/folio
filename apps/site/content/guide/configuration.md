@@ -103,6 +103,17 @@ export default defineConfig({
 
 Vite 的 `base` 决定静态输出里每条路由与资源的前缀；`FolioApp` 的 `basePath` 决定 React Router 的 `basename`，默认 `/`。两者不一致时，本地预览可能正常，部署后却会白屏或 404：文件在 `/folio/` 下，而 Router 以为自己在根路径。`resolveGithubPagesBase()` 是公开 helper，按仓库名归一化出 `/repo/`（`<owner>.github.io` 仓库则为 `/`），返回结果已带首尾斜杠。
 
+## 页面地址
+
+Folio 0.6.0 默认使用无尾斜杠的页面地址。把同一份 `config` 传给 Vite 插件和 `FolioApp`。
+
+| `config.trailingSlash` | 构建文件 | 公开地址 |
+| --- | --- | --- |
+| 省略或 `false` | `blogs/hello.html` | `/blogs/hello` |
+| `true` | `blogs/hello/index.html` | `/blogs/hello/` |
+
+两种模式都保留首页 `index.html`、错误页 `404.html` 和部署根路径的尾斜杠。文件模式要求托管平台能在访问 `/blogs/hello` 时直接提供 `blogs/hello.html`。切换模式时请清空旧构建产物，避免旧目录页继续响应。
+
 ## Vite plugin
 
 ```ts
@@ -123,7 +134,7 @@ folio({
 
 | 取值 | 行为 |
 | --- | --- |
-| 省略或 `true` | 使用默认静态构建：为所有路由写目录式 HTML，并生成 `404.html`；配置了 `siteUrl` 时再生成 `sitemap.xml` 与 `robots.txt`。 |
+| 省略或 `true` | 使用默认静态构建：按 `trailingSlash` 写出 HTML，并生成 `404.html`；配置了 `siteUrl` 时再生成 `sitemap.xml` 与 `robots.txt`。 |
 | `false` | 只提供虚拟模块与开发服务器，不写静态路由。 |
 | `FolioStaticBuildOptions` | 自定义路由、首页覆写、notFound、feed、索引策略等。 |
 

@@ -80,7 +80,7 @@ test("public TreeNav renders all nested links in one nav and honors Router basen
 });
 
 test("static navigation projects the same links through the public tree renderer",()=>{
-  const context={docs,base:"/folio/",config:{title:"Folio"},roots:[],outDir:""};
+  const context={docs,base:"/folio/",config:{trailingSlash:true,title:"Folio"},roots:[],outDir:""};
   const html=renderFolioStaticTreeNav(context,overview);
   assert.equal((html.match(/<nav /g)||[]).length,1);
   assert.match(html,/class="folio-tree-nav folio-tree-nav--sections"/);
@@ -113,7 +113,7 @@ test("project articles preserve peer document categories and their own active an
 });
 
 test("static project output retains peers, link semantics, and no inert disclosure",()=>{
-  const context={docs,base:"/folio/",config:{title:"Folio",description:"test"},roots:[],outDir:""};
+  const context={docs,base:"/folio/",config:{trailingSlash:true,title:"Folio",description:"test"},roots:[],outDir:""};
   const html=renderFolioStaticProjectShell(context,parent);
   assert.match(html,/class="folio-tree-nav folio-tree-nav--sections" aria-label="文档目录"/);
   assert.match(html,/<h2>API<\/h2>/);

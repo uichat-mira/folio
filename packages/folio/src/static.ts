@@ -1,3 +1,8 @@
+import { folioEscapeHtml } from "./build/html";
+import { folioStaticHref, normalizeRoutePath } from "./core/paths";
+export { folioEscapeHtml } from "./build/html";
+import { renderFolioStaticEntryList } from "./build/static-list";
+import { articleLayout, readerBody, type FolioReaderOptions, type FolioReaderBodyOptions } from "./core/article-reader";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { buildFolioNavigationTree, getFolioNavigationNeighbors } from "./core/navigation-tree";
@@ -8,16 +13,13 @@ import {
 } from "./core/content-tree";
 import {
   folioCollectionIndexes,
-  normalizeFolioCollectionPath,
   selectFolioCollectionDocs,
   assertNoFolioCollectionConflicts,
   type FolioCollectionIndex,
 } from "./core/collection-index";
-import {
-  buildFolioArticleArchiveIndex,
-  type FolioArticleArchiveGroup,
-  type FolioArticleArchiveIndex,
-} from "./core/article-archive";
+import type { FolioArticleArchiveGroup } from "./core/article-archive";
+import { buildFolioArticleArchiveModel, folioArticleArchiveRoutePath, type FolioArticleArchiveModel } from "./core/archive-routes";
+import type { FolioEntryTagLink } from "./core/entry-list";
 import { renderFolioMarkdown } from "./core/markdown";
 import { buildFolioOutlineTree, type FolioOutlineNode } from "./core/outline";
 import { getFolioDocByline } from "./core/doc-meta";
@@ -36,7 +38,7 @@ import {
   type FolioStaticFeedPlan,
 } from "./build/feed";
 import {
-  normalizeStaticRoute,
+  routeOutputName,
   writeFolioStaticOutputs,
   writeFolioStaticRootFile,
 } from "./static-output";
@@ -53,6 +55,8 @@ export type FolioStaticRoute = {
   body: string;
   type?: string;
   image?: string;
+  /** Measurements of this route's resolved image, supplied by the publisher. */
+  imageMetadata?: FolioStaticImageMetadata;
   robots?: string;
   jsonLd?: unknown;
   /**
@@ -97,6 +101,7 @@ export type FolioStaticBuildOptions = {
   locale?: string;
   siteName?: string;
   defaultImage?: string;
+  /** Measurements of defaultImage (or config.logo), never of an unrelated cover. */
   image?: FolioStaticImageMetadata;
   twitterCard?: "summary" | "summary_large_image";
   title?: (route: FolioStaticRoute, config: FolioConfig) => string;
@@ -133,26 +138,6 @@ export type FolioStaticBuildOptions = {
   siteIndexing?: "index" | "noindex";
 };
 
-function normalizeBase(base: string): string {
-  if (!base || base === "/") return "";
-  return `/${base.replace(/^\/+|\/+$/g, "")}`;
-}
-
-export function folioEscapeHtml(value: string): string {
-  return value.replace(
-    /[&<>"']/g,
-    (character) =>
-      ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-      })[character] ?? character,
-  );
-}
-
-
 /** Static HTML projection of the same compact byline model used by FolioDocMeta. */
 export function renderFolioStaticDocMeta(doc: FolioDoc): string {
   const byline = getFolioDocByline(doc);
@@ -183,10 +168,10 @@ export function folioAbsoluteRouteUrl(
   siteUrl: string,
   base: string,
   path: string,
+  trailingSlash = false,
 ): string {
   const origin = siteUrl.replace(/\/$/, "");
-  const route = normalizeStaticRoute(path);
-  return `${origin}${normalizeBase(base)}${route === "/" ? "/" : `${route}/`}`;
+  return origin + folioStaticHref(base, path, "route", trailingSlash);
 }
 
 export function folioAbsoluteAssetUrl(
@@ -195,8 +180,8 @@ export function folioAbsoluteAssetUrl(
   path: string,
 ): string {
   const origin = siteUrl.replace(/\/$/, "");
-  const assetPath = path.replace(/^\/+/, "");
-  return `${origin}${normalizeBase(base)}/${assetPath}`;
+  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(path)) return path;
+  return origin + folioStaticHref(base, path.startsWith("/") ? path : "/" + path, "asset");
 }
 
 // One plan serves both stages: HTML discovery renders only alternates for files
@@ -214,7 +199,7 @@ function buildStaticFeedPlan(
     feeds: options.feeds,
     reservedOutputs,
     routeUrl: (path) =>
-      folioAbsoluteRouteUrl(context.config.siteUrl!, context.base, path),
+      folioAbsoluteRouteUrl(context.config.siteUrl!, context.base, path, context.config.trailingSlash),
     assetUrl: (name) =>
       folioAbsoluteAssetUrl(context.config.siteUrl!, context.base, name),
   });
@@ -226,18 +211,29 @@ function buildStaticFeedPlan(
 const FOLIO_FEED_ALTERNATE_LINK =
   /<link\b(?=[^>]*\brel\s*=\s*["']alternate["'])(?=[^>]*\btype\s*=\s*["']application\/(?:rss|atom)\+xml["'])[^>]*>\s*/gi;
 
-function resolveImage(
-  route: FolioStaticRoute,
+function resolveImageUrl(
+  value: string | undefined,
   context: FolioStaticBuildContext,
-  options: FolioStaticBuildOptions,
 ): string | undefined {
-  const value = route.image || options.defaultImage || context.config.logo;
   if (!value) return undefined;
-  if (/^https?:\/\//i.test(value) || /^data:image\//i.test(value)) return value;
-  if (!context.config.siteUrl) {
-    return `${normalizeBase(context.base)}/${value.replace(/^\/+/, "")}`;
-  }
-  return folioAbsoluteAssetUrl(context.config.siteUrl, context.base, value);
+  return folioAbsoluteAssetUrl(context.config.siteUrl ?? "", context.base, value);
+}
+
+function imageDimension(value: number | undefined) {
+  return value !== undefined && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+}
+
+function resolveImageMetadata(
+  route: FolioStaticRoute,
+  defaults: FolioStaticImageMetadata | undefined,
+): FolioStaticImageMetadata {
+  const { type, width, height } = { ...defaults, ...route.imageMetadata };
+  return {
+    type: typeof type === "string" && /^image\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/i.test(type)
+      ? type : undefined,
+    width: imageDimension(width),
+    height: imageDimension(height),
+  };
 }
 
 export function renderFolioStaticHtml(
@@ -255,16 +251,17 @@ export function renderFolioStaticHtml(
       ? route.title
       : `${route.title} · ${context.config.title}`);
   const canonical = context.config.siteUrl
-    ? folioAbsoluteRouteUrl(context.config.siteUrl, context.base, route.path)
+    ? folioAbsoluteRouteUrl(context.config.siteUrl, context.base, route.path, context.config.trailingSlash)
     : "";
-  const image = resolveImage(route, context, options);
+  const defaultImage = resolveImageUrl(options.defaultImage || context.config.logo, context);
+  const image = resolveImageUrl(route.image, context) ?? defaultImage;
+  const imageMetadata = resolveImageMetadata(route, image === defaultImage ? options.image : undefined);
   const robots = resolveFolioIndexingRobots(
     route.robots,
     folioIndexingRobots(options.siteIndexing),
   );
   const jsonLd =
     route.jsonLd ?? defaultFolioJsonLd(route, context, canonical, image);
-  const imageMetadata = options.image ?? {};
   const alternates = buildStaticFeedPlan(context, options).alternates
     .map(
       (alternate) =>
@@ -288,7 +285,10 @@ export function renderFolioStaticHtml(
       : "",
     `<meta property="og:site_name" content="${folioEscapeHtml(options.siteName || context.config.title)}">`,
     image
-      ? `<meta property="og:image" content="${folioEscapeHtml(image)}"><meta property="og:image:secure_url" content="${folioEscapeHtml(image)}">`
+      ? `<meta property="og:image" content="${folioEscapeHtml(image)}">`
+      : "",
+    image && /^https:\/\//i.test(image)
+      ? `<meta property="og:image:secure_url" content="${folioEscapeHtml(image)}">`
       : "",
     image && imageMetadata.type
       ? `<meta property="og:image:type" content="${folioEscapeHtml(imageMetadata.type)}">`
@@ -334,8 +334,9 @@ export function renderFolioStaticHtml(
     .replace(/<meta name="description"[^>]*>\s*/gi, "")
     .replace(/<meta name="robots"[^>]*>\s*/gi, "")
     .replace(/<link rel="canonical"[^>]*>\s*/gi, "")
-    .replace(/<meta property="og:[^"]+"[^>]*>\s*/gi, "")
-    .replace(/<meta name="twitter:[^"]+"[^>]*>\s*/gi, "")
+    // Match owned social tags even if the template puts content first.
+    .replace(/<meta\b(?=[^>]*\sproperty\s*=\s*["']?og:)[^>]*>\s*/gi, "")
+    .replace(/<meta\b(?=[^>]*\sname\s*=\s*["']?twitter:)[^>]*>\s*/gi, "")
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/gi, "");
 
   // Only strip when we have something to inject: with feeds omitted the page
@@ -345,7 +346,7 @@ export function renderFolioStaticHtml(
   }
 
   return html
-    .replace("</head>", `${head}</head>`)
+    .replace("</head>", () => `${head}</head>`)
     .replace(rootPlaceholder, `<div id="root">${route.body}</div>`);
 }
 
@@ -354,9 +355,7 @@ function staticRouteHref(
   context: FolioStaticBuildContext,
   path: string,
 ): string {
-  const route = normalizeStaticRoute(path);
-  const base = normalizeBase(context.base);
-  return `${base}${route === "/" ? "/" : `${route}/`}`;
+  return folioStaticHref(context.base, path, "route", context.config.trailingSlash);
 }
 
 /**
@@ -529,13 +528,18 @@ export function renderFolioStaticPageNav(
 /** Static counterpart of FolioDocumentBody; shells own only their surrounding chrome. */
 export function renderFolioStaticDocumentBody(
   doc: FolioDoc,
-  markdownHtml = renderFolioMarkdown(doc.body, { removeH1: true }),
+  markdownHtml?: string,
   metadataHtml = renderFolioStaticDocMeta(doc),
+  options: FolioReaderBodyOptions & { base?: string; trailingSlash?: boolean } = {},
 ): string {
+  markdownHtml ??= renderFolioMarkdown(doc.body, { removeH1: true, staticBase: options.base ?? "/", trailingSlash: options.trailingSlash });
+  const { bodyAs, attributes } = readerBody(options);
+  const markers = Object.entries(attributes)
+    .map(([key, value]) => ` ${key}="${folioEscapeHtml(value)}"`).join("");
   return '<h1>' + folioEscapeHtml(doc.title) + '</h1>' +
     (doc.description ? '<p class="folio-lede">' + folioEscapeHtml(doc.description) + '</p>' : '') +
     metadataHtml +
-    '<article class="folio-markdown">' + markdownHtml + '</article>';
+    `<${bodyAs} class="folio-markdown"${markers}>${markdownHtml}</${bodyAs}>`;
 }
 
 function renderStaticDocShell(
@@ -543,7 +547,7 @@ function renderStaticDocShell(
   doc: FolioDoc,
   markdownHtml?: string,
 ): string {
-  return `<div class="folio-docs-runtime folio-docs-runtime--static">${renderStaticMobileDocs(context, doc)}<div class="folio-docs-shell">${renderFolioStaticTreeNav(context, doc)}<main class="folio-doc-main">${renderFolioStaticDocumentBody(doc, markdownHtml)}${renderFolioStaticPageNav(context, doc)}</main>${renderStaticToc(doc)}</div></div>`;
+  return `<div class="folio-docs-runtime folio-docs-runtime--static">${renderStaticMobileDocs(context, doc)}<div class="folio-docs-shell">${renderFolioStaticTreeNav(context, doc)}<main class="folio-doc-main">${renderFolioStaticDocumentBody(doc, markdownHtml, undefined, { base: context.base, trailingSlash: context.config.trailingSlash })}${renderFolioStaticPageNav(context, doc)}</main>${renderStaticToc(doc)}</div></div>`;
 }
 
 /**
@@ -553,110 +557,9 @@ function renderStaticDocShell(
 export function renderFolioStaticProjectShell(
   context: FolioStaticBuildContext,
   doc: FolioDoc,
-  markdownHtml = renderFolioMarkdown(doc.body, { removeH1: true }),
+  markdownHtml?: string,
 ): string {
   return renderStaticDocShell(context, doc, markdownHtml);
-}
-
-type FolioStaticArchiveTagLink = {
-  label: string;
-  href: string;
-};
-
-type FolioStaticArchiveCollection = {
-  collection: FolioCollectionIndex;
-  index: FolioArticleArchiveIndex;
-};
-
-type FolioStaticArchiveRoute = {
-  path: string;
-  collection: FolioCollectionIndex;
-  group: FolioArticleArchiveGroup;
-};
-
-type FolioStaticArchiveModel = {
-  byCollection: Map<string, FolioStaticArchiveCollection>;
-  routes: FolioStaticArchiveRoute[];
-  tagsByDoc: Map<string, FolioStaticArchiveTagLink[]>;
-};
-
-/**
- * FOL-041: static archive routes are derived from the configured collection
- * path plus the Core group slug. The Build layer consumes the FOL-040 index;
- * it never re-filters or re-normalizes labels here.
- *
- * Route conflicts are rejected before the first page is written. A document,
- * collection index or another archive page that normalizes to the same route
- * would otherwise silently shadow an archive URL at request time.
- */
-function buildStaticArchiveModel(
-  context: FolioStaticBuildContext,
-): FolioStaticArchiveModel {
-  const byCollection = new Map<string, FolioStaticArchiveCollection>();
-  const routes: FolioStaticArchiveRoute[] = [];
-  const tagsByDoc = new Map<string, FolioStaticArchiveTagLink[]>();
-  const owners = new Map<string, string>();
-  const archiveOwners = new Map<string, string>();
-
-  // Existing duplicate-route handling belongs to the static writer; this pass
-  // only learns which non-archive surfaces already own a route, so an archive
-  // page can never shadow one.
-  const remember = (path: string, owner: string): void => {
-    const normalized = normalizeStaticRoute(path);
-    if (!owners.has(normalized)) owners.set(normalized, owner);
-  };
-
-  const claimArchive = (path: string, owner: string): string => {
-    const normalized = normalizeStaticRoute(path);
-    const previous = owners.get(normalized) ?? archiveOwners.get(normalized);
-    if (previous) {
-      throw new Error(
-        `folio article archive route conflict: ${JSON.stringify(normalized)} (${owner}) conflicts with ${previous}`,
-      );
-    }
-    archiveOwners.set(normalized, owner);
-    return normalized;
-  };
-
-  remember("/", "site home");
-  for (const collection of folioCollectionIndexes(context.config)) {
-    remember(collection.path, `collection index ${JSON.stringify(collection.title)}`);
-  }
-  for (const doc of context.docs) {
-    remember(doc.path, `document ${JSON.stringify(doc.title)}`);
-  }
-
-  for (const collection of folioCollectionIndexes(context.config)) {
-    const configured = (context.config.collections ?? []).find(
-      (entry) =>
-        normalizeFolioCollectionPath(entry.path) === collection.path,
-    );
-    const archive = configured?.archive;
-    if (!archive) continue;
-
-    const index = buildFolioArticleArchiveIndex(
-      selectFolioCollectionDocs(context.docs, collection.path),
-      archive,
-    );
-    byCollection.set(collection.path, { collection, index });
-
-    for (const group of [...index.categories, ...index.tags]) {
-      const path = claimArchive(
-        `${collection.path}/${group.kind}/${group.slug}`,
-        `${group.kind} archive ${JSON.stringify(group.title)} of ${JSON.stringify(collection.title)}`,
-      );
-      routes.push({ path, collection, group });
-
-      if (group.kind !== "tag") continue;
-      for (const doc of group.docs) {
-        const links = tagsByDoc.get(doc.path) ?? [];
-        links.push({ label: group.title, href: staticRouteHref(context, path) });
-        tagsByDoc.set(doc.path, links);
-      }
-    }
-  }
-
-  return { byCollection, routes, tagsByDoc };
 }
 
 function archiveDescription(
@@ -670,41 +573,9 @@ function renderStaticEntryList(
   context: FolioStaticBuildContext,
   docs: FolioDoc[],
   heading: "h2" | "h3",
-  tagLinks?: ReadonlyMap<string, readonly FolioStaticArchiveTagLink[]>,
+  tagLinks?: ReadonlyMap<string, readonly FolioEntryTagLink[]>,
 ): string {
-  return '<div class="folio-entry-list">' + docs.map((doc, index) => {
-    const number = '<span class="folio-entry-number" aria-hidden="true">' +
-      String(index + 1).padStart(2, "0") + '</span>';
-    const tags = tagLinks?.get(doc.path) ?? [];
-    const copy =
-      '<div class="folio-entry-copy">' +
-      (doc.date ? '<time class="folio-entry-date" datetime="' + folioEscapeHtml(doc.date) + '">' +
-        folioEscapeHtml(doc.date) + '</time>' : '') +
-      (tags.length
-        ? '<' + heading + ' class="folio-entry-title"><a class="folio-entry-link" href="' +
-          folioEscapeHtml(staticRouteHref(context, doc.path)) + '">' +
-          folioEscapeHtml(doc.title) + '</a></' + heading + '>'
-        : '<' + heading + ' class="folio-entry-title">' + folioEscapeHtml(doc.title) +
-          '</' + heading + '>') +
-      (doc.description ? '<p class="folio-entry-description">' +
-        folioEscapeHtml(doc.description) + '</p>' : '') +
-      (tags.length
-        ? '<span class="folio-entry-tags">' + tags.map((tag) =>
-          '<a class="folio-entry-tag" href="' + folioEscapeHtml(tag.href) + '">' +
-          folioEscapeHtml(tag.label) + '</a>'
-        ).join("") + '</span>'
-        : '') +
-      '</div>';
-    const arrow = '<span class="folio-entry-arrow" aria-hidden="true">↗</span>';
-
-    // Archive-disabled pages keep the previous whole-row anchor unchanged.
-    if (!tags.length) {
-      return '<a class="folio-entry" href="' +
-        folioEscapeHtml(staticRouteHref(context, doc.path)) + '">' +
-        number + copy + arrow + '</a>';
-    }
-    return '<div class="folio-entry">' + number + copy + arrow + '</div>';
-  }).join("") + "</div>";
+  return renderFolioStaticEntryList({ base: context.base, trailingSlash: context.config.trailingSlash, entries: docs, headingLevel: heading, tagLinks });
 }
 
 function renderStaticArchiveCategoryRow(
@@ -721,7 +592,7 @@ function renderStaticArchiveCategoryRow(
     '" aria-current="true">全部</a></li>' +
     groups.map((group) =>
       '<li><a class="folio-archive-chip" href="' +
-      folioEscapeHtml(staticRouteHref(context, `${collection.path}/category/${group.slug}`)) +
+      folioEscapeHtml(staticRouteHref(context, folioArticleArchiveRoutePath(collection.path, "category", group.slug))) +
       '">' + folioEscapeHtml(group.title) + '</a></li>'
     ).join("") +
     '</ul></nav>';
@@ -730,7 +601,7 @@ function renderStaticArchiveCategoryRow(
 function renderStaticCollectionIndex(
   context: FolioStaticBuildContext,
   collection: FolioCollectionIndex,
-  archive?: FolioStaticArchiveModel,
+  archive?: FolioArticleArchiveModel,
 ): string {
   const entries = selectFolioCollectionDocs(context.docs, collection.path);
   const archiveCollection = archive?.byCollection.get(collection.path);
@@ -756,7 +627,7 @@ function renderStaticArchivePage(
   context: FolioStaticBuildContext,
   collection: FolioCollectionIndex,
   group: FolioArticleArchiveGroup,
-  tagLinks: ReadonlyMap<string, readonly FolioStaticArchiveTagLink[]>,
+  tagLinks: ReadonlyMap<string, readonly FolioEntryTagLink[]>,
 ): string {
   const category = group.kind === "category";
   return '<main class="folio-home folio-collection-page folio-archive-page">' +
@@ -778,15 +649,16 @@ function renderStaticArchivePage(
 }
 
 function renderStaticArticleTags(
+  context: FolioStaticBuildContext,
   doc: FolioDoc,
-  archive: FolioStaticArchiveModel,
+  archive: FolioArticleArchiveModel,
 ): string {
   const links = archive.tagsByDoc.get(doc.path);
   if (!links?.length) return "";
   return '<nav class="folio-article-tags" aria-label="文章标签">' +
     '<span class="folio-article-tags__label">标签</span>' +
     links.map((link) =>
-      '<a class="folio-article-tag" href="' + folioEscapeHtml(link.href) + '">' +
+      '<a class="folio-article-tag" href="' + folioEscapeHtml(staticRouteHref(context, link.href)) + '">' +
       folioEscapeHtml(link.label) + '</a>'
     ).join("") + '</nav>';
 }
@@ -992,14 +864,14 @@ export function renderFolioStaticHome(context: FolioStaticBuildContext): string 
     : renderPortalStaticHome(context, model);
 }
 
-export type FolioStaticArticleReaderOptions = {
+export type FolioStaticArticleReaderOptions = FolioReaderOptions & {
+  base?: string;
+  trailingSlash?: boolean;
   /** Rendered, trusted content from the consuming site. */
   beforeTitleHtml?: string;
   metadataHtml?: string;
   markdownHtml?: string;
   footerHtml?: string;
-  mobileTocTitle?: string;
-  desktopTocTitle?: string;
 };
 
 /** Static counterpart of FolioArticleReader; custom HTML is not sanitized. */
@@ -1007,15 +879,19 @@ export function renderFolioStaticArticleReader(
   doc: FolioDoc,
   options: FolioStaticArticleReaderOptions = {},
 ): string {
-  const hasOutline = doc.headings.length > 0;
-  const article = '<main class="folio-doc-page' +
+  const { as, bodyAs, hasOutline, mobileTocSummary } = articleLayout(options, doc.headings.length);
+  const article = `<${as} class="folio-doc-page` +
     (hasOutline ? ' folio-article-main' : '') + '">' +
     (options.beforeTitleHtml ?? '') +
-    renderFolioStaticDocumentBody(doc, options.markdownHtml, options.metadataHtml) +
-    (options.footerHtml ?? '') + '</main>';
+    renderFolioStaticDocumentBody(doc, options.markdownHtml, options.metadataHtml, {
+      base: options.base,
+      trailingSlash: options.trailingSlash,
+      bodyAs, bodyAttributes: options.bodyAttributes,
+    }) +
+    (options.footerHtml ?? '') + `</${as}>`;
   if (!hasOutline) return article;
   return '<div class="folio-article-layout">' +
-    '<details class="folio-article-mobile-toc"><summary>本页目录</summary>' +
+    `<details class="folio-article-mobile-toc"><summary>${folioEscapeHtml(mobileTocSummary)}</summary>` +
     renderFolioStaticToc(doc.headings, { title: options.mobileTocTitle }) +
     '</details>' + article +
     renderFolioStaticToc(doc.headings, { title: options.desktopTocTitle }) +
@@ -1024,7 +900,7 @@ export function renderFolioStaticArticleReader(
 
 function defaultRoutes(context: FolioStaticBuildContext): FolioStaticRoute[] {
   assertNoFolioCollectionConflicts(context.docs, context.config);
-  const archive = buildStaticArchiveModel(context);
+  const archive = buildFolioArticleArchiveModel(context.docs, context.config);
   return [
     {
       path: "/",
@@ -1055,8 +931,8 @@ function defaultRoutes(context: FolioStaticBuildContext): FolioStaticRoute[] {
         doc.type === "doc"
           ? renderStaticDocShell(context, doc)
           : doc.type === "article"
-            ? renderFolioStaticArticleReader(doc, { beforeTitleHtml: renderStaticArticleTags(doc, archive) })
-            : `<main class="folio-prerender"><h1>${folioEscapeHtml(doc.title)}</h1><p>${folioEscapeHtml(doc.description)}</p><article class="folio-markdown">${renderFolioMarkdown(doc.body, { removeH1: true })}</article></main>`,
+            ? renderFolioStaticArticleReader(doc, { base: context.base, trailingSlash: context.config.trailingSlash, beforeTitleHtml: renderStaticArticleTags(context, doc, archive) })
+            : `<main class="folio-prerender"><h1>${folioEscapeHtml(doc.title)}</h1><p>${folioEscapeHtml(doc.description)}</p><article class="folio-markdown">${renderFolioMarkdown(doc.body, { removeH1: true, staticBase: context.base, trailingSlash: context.config.trailingSlash })}</article></main>`,
       type: doc.type === "article" ? "article" : "website",
       image: doc.cover,
       doc,
@@ -1064,7 +940,7 @@ function defaultRoutes(context: FolioStaticBuildContext): FolioStaticRoute[] {
   ];
 }
 
-function defaultNotFound(context: FolioStaticBuildContext): FolioStaticRoute {
+function defaultNotFound(): FolioStaticRoute {
   return {
     path: "/404",
     title: "Page not found",
@@ -1080,7 +956,7 @@ function applyStaticHomeOverride(
   context: FolioStaticBuildContext,
   home: FolioStaticHomeOverride,
 ): FolioStaticRoute[] {
-  const index = routes.findIndex((route) => normalizeStaticRoute(route.path) === "/");
+  const index = routes.findIndex((route) => normalizeRoutePath(route.path) === "/");
   if (index < 0) {
     throw new Error("folio staticRoutes.home requires a '/' route in the route set");
   }
@@ -1089,10 +965,14 @@ function applyStaticHomeOverride(
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("folio staticRoutes.home must return a route object");
   }
-  if ("path" in value && value.path !== undefined && normalizeStaticRoute(String(value.path)) !== "/") {
+  if ("path" in value && value.path !== undefined && normalizeRoutePath(String(value.path)) !== "/") {
     throw new Error("folio staticRoutes.home may only override the '/' route, got " + JSON.stringify(value.path));
   }
   const merged = { ...base, ...value, path: "/" };
+  if ("image" in value && !("imageMetadata" in value) &&
+      resolveImageUrl(value.image, context) !== resolveImageUrl(base.image, context)) {
+    delete merged.imageMetadata;
+  }
   if (typeof merged.body !== "string") {
     throw new Error("folio staticRoutes.home body must be a string");
   }
@@ -1109,11 +989,8 @@ function staticReservedOutputs(
   // named like any of those targets would silently overwrite it. Derive the
   // exact file targets from the final route set (after the home override) and
   // from the fixed outputs this build actually enables.
-  const names = routes.map((route) => {
-    const path = normalizeStaticRoute(route.path);
-    return path === "/" ? "index.html" : `${path.slice(1)}/index.html`;
-  });
-  names.push("404.html");
+  const names = routes.map(route => routeOutputName(route.path, context.config.trailingSlash));
+  names.push("index.html", "404.html");
   if (context.config.siteUrl && options.sitemap !== false) names.push("sitemap.xml");
   if (context.config.siteUrl && options.robots !== false) names.push("robots.txt");
   return names;
@@ -1142,7 +1019,7 @@ export function writeFolioStaticSite(
     context.config.siteUrl && options.sitemap !== false
       ? new Map(
           overriddenRoutes.map((route) => [
-            normalizeStaticRoute(route.path),
+            normalizeRoutePath(route.path),
             resolveFolioSitemapLastmod(route),
           ]),
         )
@@ -1161,9 +1038,10 @@ export function writeFolioStaticSite(
     context.outDir,
     overriddenRoutes,
     (route) => renderFolioStaticHtml(template, route, context, options),
+    context.config.trailingSlash,
   );
 
-  const notFound = options.notFound?.(context) ?? defaultNotFound(context);
+  const notFound = options.notFound?.(context) ?? defaultNotFound();
   // The 404 page is never indexable, even when a consumer-supplied not-found
   // route omits `robots`: the not-found default beats the site policy. An
   // explicit not-found `robots` still wins over this fallback, and the empty
@@ -1185,8 +1063,9 @@ export function writeFolioStaticSite(
           context.config.siteUrl!,
           context.base,
           route.path,
+          context.config.trailingSlash,
         );
-        const lastmod = sitemapLastmods?.get(normalizeStaticRoute(route.path));
+        const lastmod = sitemapLastmods?.get(normalizeRoutePath(route.path));
         return `<url><loc>${folioEscapeHtml(loc)}</loc>${
           lastmod ? `<lastmod>${folioEscapeHtml(lastmod)}</lastmod>` : ""
         }</url>`;

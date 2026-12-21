@@ -78,9 +78,9 @@ test("article static TOC and mobile native disclosure use exact markdown heading
       doc("/blogs/short","article",[]),
       doc("/docs/guide","doc"),
     ],roots:[]});
-    const long=readFileSync(resolve(outDir,"blogs/long/index.html"),"utf8");
-    const short=readFileSync(resolve(outDir,"blogs/short/index.html"),"utf8");
-    const guide=readFileSync(resolve(outDir,"docs/guide/index.html"),"utf8");
+    const long=readFileSync(resolve(outDir,"blogs/long.html"),"utf8");
+    const short=readFileSync(resolve(outDir,"blogs/short.html"),"utf8");
+    const guide=readFileSync(resolve(outDir,"docs/guide.html"),"utf8");
     assert.match(long,/class="folio-article-layout"/);
     assert.match(long,/<details class="folio-article-mobile-toc"><summary>本页目录<\/summary>/);
     assert.equal((long.match(/aria-label="本页目录"/g)||[]).length,2);
@@ -95,7 +95,7 @@ test("article static TOC and mobile native disclosure use exact markdown heading
     assert.match(guide,/class="folio-toc__list folio-toc__list--nested"/);
     assert.equal((guide.match(/aria-label="本页目录"/g)||[]).length>=1,true);
     assert.doesNotMatch(guide,/folio-article-layout/);
-    assert.match(long,/href="https:\/\/example.test\/moyu\/blogs\/long\/"/);
+    assert.match(long,/href="https:\/\/example.test\/moyu\/blogs\/long"/);
   } finally {
     rmSync(outDir,{recursive:true,force:true});
   }
@@ -140,5 +140,67 @@ test("public article reader preserves site metadata and footer separately in bot
     assert.doesNotMatch(html, /folio-article-layout|folio-article-mobile-toc|No heading here/);
     assert.match(html, /Default Writer/);
     assert.match(html, /替代正文/);
+  }
+});
+
+test("static and React readers share one article landmark and a body-only marker", () => {
+  const article = { ...doc("/notes/one", "article"), body: "# Duplicate title\n\n## 开篇\n\nFirst paragraph." };
+  article.headings = extractHeadings(article.body);
+  const options = {
+    as: "article", mobileTocSummary: "Read <&>",
+    bodyAttributes: { id: "prose", "data-article-body": "", "aria-label": 'A "quote" & B' },
+  };
+  const h = React.createElement;
+  for (const html of [
+    renderFolioStaticArticleReader(article, {
+      ...options, beforeTitleHtml: "<b>Issue</b>", metadataHtml: "<span>Writer</span>", footerHtml: "<footer>Further reading</footer>",
+    }),
+    renderToStaticMarkup(h(FolioArticleReader, {
+      doc: article, ...options, beforeTitle: h("b", null, "Issue"), metadata: h("span", null, "Writer"),
+      footer: h("footer", null, "Further reading"),
+    })),
+  ]) {
+    assert.doesNotMatch(html, /<main\b|Duplicate title/);
+    assert.equal(html.match(/<article\b/g)?.length, 1);
+    assert.equal(html.match(/<h1>/g)?.length, 1);
+    assert.match(html, /<summary>Read &lt;&amp;&gt;<\/summary>/);
+    assert.match(html, /<b>Issue<\/b><h1>一篇长文<\/h1>.*<span>Writer<\/span>/);
+    const [, attrs, body] = html.match(/<div ([^>]*data-article-body=""[^>]*)>([\s\S]*?)<\/div>/);
+    assert.match(attrs, /class="folio-markdown"/);
+    assert.match(attrs, /id="prose"/);
+    assert.match(attrs, /aria-label="A &quot;quote&quot; &amp; B"/);
+    assert.ok(body.includes("First paragraph."));
+    assert.doesNotMatch(body, /Writer|Issue|Further reading|folio-toc/);
+    assert.match(html, /<footer>Further reading<\/footer>/);
+  }
+});
+
+test("embedded readers can suppress the outline and mark a prepared body", () => {
+  const article = doc("/notes/one", "article");
+  const opts = { as: "div", bodyAs: "section", bodyAttributes: { "data-body": "yes" }, toc: false };
+  const h = React.createElement;
+  for (const html of [
+    renderFolioStaticArticleReader(article, { ...opts, markdownHtml: '<p id="legacy">Prepared</p>' }),
+    renderToStaticMarkup(h(FolioArticleReader, { ...opts, doc: article }, h("p", { id: "legacy" }, "Prepared"))),
+  ]) {
+    assert.match(html, /^<div class="folio-doc-page">/);
+    assert.doesNotMatch(html, /<main|<details|folio-article-layout|folio-toc|第一段/);
+    assert.match(html, /<section class="folio-markdown" data-body="yes"><p id="legacy">Prepared<\/p><\/section>/);
+  }
+  const plain = { ...article, body: "Plain", headings: [], description: "", date: undefined };
+  assert.equal(renderFolioStaticArticleReader(plain, { metadataHtml: "" }),
+    '<main class="folio-doc-page"><h1>一篇长文</h1><article class="folio-markdown"><p>Plain</p>\n</article></main>');
+  const custom = renderToStaticMarkup(h(FolioArticleReader, { doc: plain }, h("p", null, "Legacy")));
+  assert.doesNotMatch(custom, /folio-markdown/);
+});
+
+test("reader element names and attributes cannot introduce arbitrary HTML", () => {
+  const article = doc("/notes/one", "article");
+  for (const options of [
+    { as: "div onclick=x" }, { bodyAs: "script" }, { bodyAttributes: { onclick: "x" } },
+    { bodyAttributes: { 'data-x" autofocus': "x" } }, { bodyAttributes: { class: "other" } },
+  ]) {
+    assert.throws(() => renderFolioStaticArticleReader(article, options), /Invalid reader/);
+    assert.throws(() => renderToStaticMarkup(React.createElement(FolioArticleReader, { doc: article, ...options })), /Invalid reader/);
   }
 });

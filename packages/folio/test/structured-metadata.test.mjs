@@ -24,7 +24,7 @@ const BASE = "/moyu/";
 
 function makeContext({ config = {}, outDir = resolve(tmpdir(), "folio-structured-unused") } = {}) {
   return {
-    config: { title: "Folio", description: "Docs runtime", siteUrl: SITE_URL, ...config },
+    config: { trailingSlash: true, title: "Folio", description: "Docs runtime", siteUrl: SITE_URL, ...config },
     docs: [],
     roots: [],
     base: BASE,

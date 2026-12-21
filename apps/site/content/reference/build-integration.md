@@ -119,7 +119,7 @@ import { resolveGithubPagesBase } from "@uichat-mira/folio";
 const base = resolveGithubPagesBase(process.env.GITHUB_REPOSITORY);
 ```
 
-`resolveGithubPagesBase()` 在 `0.1.1` 中已公开。官方站允许用 `FOLIO_SITE_BASE` 覆盖它，用于根域预览；静态目录 URL 带尾斜杠，React Router 路由不带，这是两种表示的差异，不是缺陷。
+`resolveGithubPagesBase()` 在 `0.1.1` 中已公开。官方站允许用 `FOLIO_SITE_BASE` 覆盖它，用于根域预览。Folio 0.6.0 的静态链接与 React 路由统一遵循 `config.trailingSlash`，默认不带尾斜杠。
 
 ## 公开 helper 的边界
 

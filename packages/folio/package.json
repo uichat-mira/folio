@@ -1,6 +1,6 @@
 {
   "name": "@uichat-mira/folio",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Git-native documentation, publishing, and project portal runtime",
   "keywords": [
     "documentation",
@@ -15,7 +15,14 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "sideEffects": [
-    "./dist/styles.css"
+    "./dist/styles.css",
+    "./dist/styles/tokens.css",
+    "./dist/styles/header.css",
+    "./dist/styles/footer.css",
+    "./dist/styles/reader.css",
+    "./dist/styles/markdown.css",
+    "./dist/styles/list.css",
+    "./dist/styles/search.css"
   ],
   "files": [
     "dist",
@@ -33,6 +40,16 @@
       "import": "./dist/vite.js",
       "default": "./dist/vite.js"
     },
+    "./search": {
+      "types": "./dist/ui/search.d.ts",
+      "import": "./dist/ui/search.js",
+      "default": "./dist/ui/search.js"
+    },
+    "./shell": {
+      "types": "./dist/ui/shell.d.ts",
+      "import": "./dist/ui/shell.js",
+      "default": "./dist/ui/shell.js"
+    },
     "./pwa": {
       "types": "./dist/pwa.d.ts",
       "import": "./dist/pwa.js",
@@ -43,10 +60,17 @@
       "import": "./dist/pwa-react.js",
       "default": "./dist/pwa-react.js"
     },
-    "./styles.css": "./dist/styles.css"
+    "./styles.css": "./dist/styles.css",
+    "./styles/tokens.css": "./dist/styles/tokens.css",
+    "./styles/header.css": "./dist/styles/header.css",
+    "./styles/footer.css": "./dist/styles/footer.css",
+    "./styles/reader.css": "./dist/styles/reader.css",
+    "./styles/markdown.css": "./dist/styles/markdown.css",
+    "./styles/search.css": "./dist/styles/search.css",
+    "./styles/list.css": "./dist/styles/list.css"
   },
   "scripts": {
-    "build": "tsup src/index.ts src/vite.ts src/pwa.ts src/pwa-react.tsx --format esm --dts --clean --external virtual:pwa-register/react && node scripts/copy-styles.mjs",
+    "build": "tsup src/index.ts src/vite.ts src/ui/shell.ts src/ui/search.ts src/pwa.ts src/pwa-react.tsx --format esm --dts --clean --external virtual:pwa-register/react && node scripts/copy-styles.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs",
     "styles:build": "node scripts/build-styles.mjs",
@@ -77,6 +101,7 @@
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "postcss": "^8.5.23",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.18.1",

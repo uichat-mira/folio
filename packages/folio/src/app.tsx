@@ -1,11 +1,11 @@
+import { TrailingSlash } from "./ui/RouteLink";
+import { folioNavHref, normalizeBasePath, pageHref } from "./core/paths";
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
 import {
@@ -16,10 +16,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { normalizeBasePath } from "./core/config";
-import { resolveFolioAppearance } from "./core/appearance";
-import type { FolioResolvedAppearance } from "./core/appearance";
-import { FolioAppearanceContext, type FolioAppearanceController } from "./ui/appearance-react";
+import { FolioAppearanceProvider, useFolioAppearance } from "./ui/appearance-react";
 import { FolioHome } from "./ui/home/FolioHome";
 import { FolioHeader } from "./ui/header";
 import { FolioFooter } from "./ui/footer";
@@ -27,10 +24,9 @@ import { resolveFolioReaderKind, shouldShowFolioPageFooter } from "./ui/page-pre
 import { FolioDocsShell } from "./docs-shell";
 import { FolioNavigationStateProvider } from "./ui/tree-nav/NavigationState";
 
-import { SearchIcon } from "./icons";
-import { FolioDocumentBody } from "./document-body";
+import { DocumentBase, FolioDocumentBody } from "./document-body";
 import { FolioArticleReader } from "./ui/article-reader";
-import { searchFolioDocs } from "./core/search";
+import { createFolioDocsSource, createFolioSearch } from "./ui/search";
 import {
   folioCollectionIndexes,
   normalizeFolioCollectionPath,
@@ -40,38 +36,14 @@ import {
 } from "./core/collection-index";
 import { FolioEntryList, type FolioEntryTagLink } from "./ui/entry-list";
 import {
-  buildFolioArticleArchiveModel,
   FolioArchiveCategoryRow,
   FolioArticleArchivePage,
   FolioArticleTags,
-  type FolioArticleArchiveCollection,
 } from "./ui/article-archive";
+import { buildFolioArticleArchiveModel, type FolioArticleArchiveCollection } from "./core/archive-routes";
 import type { FolioArticleArchiveGroup } from "./core/article-archive";
 import type { FolioDoc, FolioConfig } from "./types";
-import type {
-  FolioAppProps,
-  FolioSlots,
-  FolioUiOptions,
-} from "./ui-types";
-
-function href(path: string): string {
-  return path === "/" ? "/" : path.replace(/\/$/, "");
-}
-
-// The prior "folio-theme" key also held an OS-derived effective color; it
-// therefore cannot identify an explicit user preference. Use a dedicated key.
-const USER_THEME_KEY = "folio-theme-choice";
-
-function savedUserTheme(): "light" | "dark" | undefined {
-  if (typeof window === "undefined") return undefined;
-  const value = window.localStorage.getItem(USER_THEME_KEY);
-  return value === "light" || value === "dark" ? value : undefined;
-}
-
-function currentSystemTheme(): "light" | "dark" {
-  if (typeof window === "undefined") return "light";
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
+import type { FolioAppProps } from "./ui-types";
 
 function DocumentPage({
   doc,
@@ -191,90 +163,6 @@ function CollectionIndex({
   );
 }
 
-function SearchOverlay({
-  docs,
-  onClose,
-}: {
-  docs: FolioDoc[];
-  onClose: () => void;
-}) {
-  const [query, setQuery] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
-  const navigate = useNavigate();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const results = useMemo(() => searchFolioDocs(docs, query), [docs, query]);
-
-  useEffect(() => inputRef.current?.focus(), []);
-  useEffect(() => setActiveIndex(0), [query]);
-
-  function openResult(index: number) {
-    const result = results[index];
-    if (!result) return;
-    navigate(href(result.path));
-    onClose();
-  }
-
-  function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
-    } else if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setActiveIndex((index) => Math.min(index + 1, Math.max(results.length - 1, 0)));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setActiveIndex((index) => Math.max(index - 1, 0));
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      openResult(activeIndex);
-    }
-  }
-
-  return (
-    <div
-      className="folio-search-overlay"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section className="folio-search-dialog" role="dialog" aria-modal="true" aria-label="搜索内容">
-        <div className="folio-search-input-wrap">
-          <SearchIcon />
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="搜索标题、正文、分组或标签..."
-            aria-label="搜索内容"
-          />
-          <button type="button" onClick={onClose}>Esc</button>
-        </div>
-        <div className="folio-search-results" role="listbox" aria-label="搜索结果">
-          {results.length ? results.map((doc, index) => (
-            <button
-              type="button"
-              role="option"
-              aria-selected={activeIndex === index}
-              className={activeIndex === index ? "active" : ""}
-              key={doc.path}
-              onMouseEnter={() => setActiveIndex(index)}
-              onClick={() => openResult(index)}
-            >
-              <strong>{doc.title}</strong>
-              <span>{doc.group}{doc.description ? " · " + doc.description : ""}</span>
-            </button>
-          )) : <p className="folio-search-empty">没有找到匹配内容</p>}
-        </div>
-        <footer className="folio-search-footer">
-          <span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span>
-        </footer>
-      </section>
-    </div>
-  );
-}
-
 function NotFound({ searchEnabled, onSearch }: { searchEnabled: boolean; onSearch: () => void }) {
   return (
     <main className="folio-not-found">
@@ -310,7 +198,7 @@ function Shell({
   const customPagePaths = new Set<string>();
   const ownedPaths = new Set([
     "/",
-    ...docs.map((doc) => href(doc.path)),
+    ...docs.map((doc) => folioNavHref(doc.path)),
     ...folioCollectionIndexes(config).map((collection) => collection.path),
     ...archive.routes.map((route) => route.path),
   ]);
@@ -322,7 +210,8 @@ function Shell({
     customPagePaths.add(path);
   }
 
-  const current = docs.find((doc) => href(doc.path) === href(location.pathname));
+  const pathname = folioNavHref(location.pathname);
+  const current = docs.find((doc) => folioNavHref(doc.path) === pathname);
   const navigation = config.navigation ?? [
     { label: "文档", href: "/docs" },
     { label: "博客", href: "/blogs" },
@@ -338,103 +227,32 @@ function Shell({
     ui?.footerOnDocs,
   );
   const showSiteFooter = footerVisible(current);
-  const configuredAppearance = useMemo(() => resolveFolioAppearance(config), [config]);
-  const themePreference = ui?.defaultTheme ?? configuredAppearance.scheme;
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [userTheme, setUserTheme] = useState(savedUserTheme);
-  const [systemTheme, setSystemTheme] = useState<"light" | "dark">(currentSystemTheme);
-  const [appearancePreview, setAppearancePreview] =
-    useState<Partial<FolioResolvedAppearance> | null>(null);
-
-  // Single selection chain: temporary preview > explicit reader choice >
-  // site configuration > operating system. Only Header clicks are persisted.
-  const selectedScheme = appearancePreview?.scheme ?? userTheme ?? themePreference;
-  const effectiveTheme = !themeEnabled ? "light"
-    : selectedScheme === "system" ? systemTheme : selectedScheme;
-  const activeAppearance: FolioResolvedAppearance = {
-    preset: appearancePreview?.preset ?? configuredAppearance.preset,
-    scheme: selectedScheme,
-    codePalette: appearancePreview?.codePalette ?? configuredAppearance.codePalette,
-  };
-
-  const preview = useCallback((changes: Partial<FolioResolvedAppearance>) => {
-    if (Object.keys(changes).length === 0) return;
-    setAppearancePreview(current => {
-      const next = { ...current, ...changes };
-      // Reuse the strict Core allow-lists; invalid runtime values never reach
-      // document attributes, even if a JS consumer bypasses TypeScript.
-      resolveFolioAppearance({ appearance: { ...configuredAppearance, ...next } });
-      return next;
-    });
-  }, [configuredAppearance]);
-
-  const resetPreview = useCallback(() => setAppearancePreview(null), []);
-  const appearanceControls: FolioAppearanceController = useMemo(() => ({
-    appearance: activeAppearance,
-    effectiveScheme: effectiveTheme,
-    isPreviewing: appearancePreview !== null,
-    preview,
-    resetPreview,
-  }), [
-    activeAppearance.preset, activeAppearance.scheme, activeAppearance.codePalette,
-    effectiveTheme, appearancePreview !== null, preview, resetPreview,
-  ]);
-
+  const { effectiveScheme, setScheme } = useFolioAppearance();
+  const search = useRef<ReturnType<typeof createFolioSearch> | null>(null);
+  const navigate = useNavigate();
+  const source = ui?.searchSource;
   useEffect(() => {
-    setSearchOpen(false);
+    if (!searchEnabled) return;
+    const instance = createFolioSearch({
+      source: source ?? createFolioDocsSource(docs),
+      onNavigate: source ? undefined : item => navigate(pageHref(item.href, "route", config.trailingSlash)),
+    });
+    search.current = instance;
+    return () => {
+      instance.destroy();
+      search.current = null;
+    };
+  }, [searchEnabled, source, docs, navigate, config.trailingSlash]);
+  useEffect(() => {
+    search.current?.close();
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
-  useEffect(() => {
-    if (!themeEnabled || selectedScheme !== "system") return;
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const update = () => setSystemTheme(media.matches ? "dark" : "light");
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [themeEnabled, selectedScheme]);
-
-  useEffect(() => {
-    // FolioApp is the sole owner of root appearance markers. Consumers preview
-    // via context rather than competing effects writing document.dataset.
-    document.documentElement.dataset.folioPreset = activeAppearance.preset;
-    document.documentElement.dataset.folioCodePalette = activeAppearance.codePalette;
-    document.documentElement.dataset.folioTheme = effectiveTheme;
-    document.documentElement.style.colorScheme = effectiveTheme;
-  }, [effectiveTheme, activeAppearance.preset, activeAppearance.codePalette]);
-
-  useEffect(() => {
-    if (!searchEnabled) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setSearchOpen(true);
-      }
-      if (event.key === "Escape") setSearchOpen(false);
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [searchEnabled]);
-
   function openSearch() {
-    setSearchOpen(true);
-  }
-
-  function toggleTheme() {
-    const next = effectiveTheme === "dark" ? "light" : "dark";
-    window.localStorage.setItem(USER_THEME_KEY, next);
-    setUserTheme(next);
-    // A deliberate Header click wins over a temporary scheme preview, but
-    // leaves preset/code previews untouched until their explicit reset.
-    setAppearancePreview(current => {
-      if (!current || current.scheme === undefined) return current;
-      const { scheme: _discard, ...remaining } = current;
-      return Object.keys(remaining).length ? remaining : null;
-    });
+    search.current?.open();
   }
 
   return (
-    <FolioAppearanceContext.Provider value={appearanceControls}>
     <div className="folio-shell">
       <FolioHeader
         config={config}
@@ -444,9 +262,9 @@ function Shell({
         searchEnabled={searchEnabled}
         themeEnabled={themeEnabled}
         shareEnabled={shareEnabled}
-        darkMode={effectiveTheme === "dark"}
+        darkMode={effectiveScheme === "dark"}
         onSearch={openSearch}
-        onToggleTheme={toggleTheme}
+        onToggleTheme={() => setScheme(effectiveScheme === "dark" ? "light" : "dark")}
         brand={slots?.headerBrand}
         actions={slots?.headerActions}
       />
@@ -503,7 +321,7 @@ function Shell({
             return (
               <Route
                 key={doc.path}
-                path={href(doc.path)}
+                path={folioNavHref(doc.path)}
                 element={
                   reader === "document" ? (
                     <FolioDocsShell
@@ -540,10 +358,7 @@ function Shell({
           )
         ) : null}
       </div>
-
-      {searchOpen ? <SearchOverlay docs={docs} onClose={() => setSearchOpen(false)} /> : null}
     </div>
-    </FolioAppearanceContext.Provider>
   );
 }
 
@@ -557,9 +372,15 @@ export function FolioApp({
   const basename = normalizeBasePath(basePath);
 
   return (
-    <BrowserRouter basename={basename === "/" ? undefined : basename.replace(/\/$/, "")}>
+    <BrowserRouter basename={basename === "/" ? undefined : folioNavHref(basename)}>
       <FolioNavigationStateProvider>
-        <Shell config={config} docs={docs} slots={slots} ui={ui} />
+        <FolioAppearanceProvider config={config} ui={ui}>
+          <DocumentBase.Provider value={basename}>
+            <TrailingSlash.Provider value={config.trailingSlash ?? false}>
+              <Shell config={config} docs={docs} slots={slots} ui={ui} />
+            </TrailingSlash.Provider>
+          </DocumentBase.Provider>
+        </FolioAppearanceProvider>
       </FolioNavigationStateProvider>
     </BrowserRouter>
   );

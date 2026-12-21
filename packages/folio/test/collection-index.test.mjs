@@ -31,7 +31,7 @@ function fixture(docs = [], fn, siteConfig = config) {
   const outDir = mkdtempSync(resolve(tmpdir(), "folio-collection-index-"));
   try {
     writeFileSync(resolve(outDir, "index.html"), template);
-    return fn({config:siteConfig, docs, base: "/moyu/", roots: [], outDir});
+    return fn({config:{trailingSlash:true,...siteConfig}, docs, base: "/moyu/", roots: [], outDir});
   } finally {
     rmSync(outDir, {recursive:true, force:true});
   }

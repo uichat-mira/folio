@@ -91,7 +91,7 @@ test("static document and project readers use one pager structure and base-safe 
     writeFileSync(resolve(directory,"index.html"),
       '<!doctype html><html><head><title>Folio</title></head><body><div id="root"></div></body></html>');
     const context={
-      config:{title:"Folio",description:"Folio test",siteUrl:"https://example.com/folio"},
+      config:{trailingSlash:true,title:"Folio",description:"Folio test",siteUrl:"https://example.com/folio"},
       docs,roots:[],base:"/folio/",outDir:directory,
     };
     writeFolioStaticSite(context);
@@ -123,7 +123,7 @@ test("static pagination safely escapes titles and never exposes raw markup",()=>
   const parent=fixture("/projects/atlas","Atlas","doc",1,"Atlas");
   const context={
     docs:[parent,malicious],roots:[],base:"/folio/",
-    config:{title:"Folio",description:"",siteUrl:"https://example.com/folio"},
+    config:{trailingSlash:true,title:"Folio",description:"",siteUrl:"https://example.com/folio"},
   };
   const html=renderFolioStaticProjectShell(context,parent);
   const pager=html.split('<nav class="folio-page-nav"')[1]?.split("</nav>")[0]??"";
@@ -169,7 +169,7 @@ test("the last component continues to the Reference Index in the same sidebar or
 
   const context={
     docs,roots:[],base:"/folio/",
-    config:{title:"Folio",description:"",siteUrl:"https://example.com/folio"},
+    config:{trailingSlash:true,title:"Folio",description:"",siteUrl:"https://example.com/folio"},
   };
   const staticPage=renderFolioStaticProjectShell(context,share);
   const staticPager=staticPage.split('<nav class="folio-page-nav"')[1]?.split("</nav>")[0]??"";
@@ -222,8 +222,8 @@ test("static consumers can render explicit article neighbors at either deploymen
     const html = renderFolioStaticPageNav(context, article, { pageNeighbors: { previous, next }, ariaLabel });
     assert.equal(html,
       '<nav class="folio-page-nav" aria-label="文章分页 &quot;Mira&quot;">' +
-      '<a class="folio-page-nav__previous" href="' + prefix + '/blogs/earlier/"><span>上一篇</span><strong>Tomz &amp; Mira</strong></a>' +
-      '<a class="folio-page-nav__next" href="' + prefix + '/blogs/later/"><span>下一篇</span><strong>&lt;Next&gt;</strong></a></nav>',
+      '<a class="folio-page-nav__previous" href="' + prefix + '/blogs/earlier"><span>上一篇</span><strong>Tomz &amp; Mira</strong></a>' +
+      '<a class="folio-page-nav__next" href="' + prefix + '/blogs/later"><span>下一篇</span><strong>&lt;Next&gt;</strong></a></nav>',
     );
 
     const first = renderFolioStaticPageNav(context, article, { pageNeighbors: { next } });
@@ -239,6 +239,6 @@ test("an explicit empty static neighbor override disables automatic pagination",
   const first = fixture("/reference/first", "First", "doc", 1);
   const last = fixture("/reference/last", "Last", "doc", 2);
   const context = { docs: [first, last], roots: [], base: "/", config: { title: "Folio" } };
-  assert.match(renderFolioStaticPageNav(context, first), /aria-label="文档分页".*href="\/reference\/last\//);
+  assert.match(renderFolioStaticPageNav(context, first), /aria-label="文档分页".*href="\/reference\/last"/);
   assert.equal(renderFolioStaticPageNav(context, first, { pageNeighbors: {} }), "");
 });

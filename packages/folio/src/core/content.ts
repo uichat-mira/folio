@@ -1,3 +1,4 @@
+import { normalizeRoutePath } from "./paths";
 import { parse as parseYaml } from "yaml";
 import { marked } from "marked";
 import type { FolioDateSource, FolioDoc, FolioHeading } from "../types";
@@ -218,7 +219,7 @@ export function sourcePathToRoute(sourcePath: string): string {
   const normalized = sourcePath.replace(/\\/g, "/").replace(/^\/+/, "");
   const withoutExt = normalized.replace(/\.md$/i, "");
   const withoutIndex = withoutExt.replace(/\/index$/i, "");
-  return `/${withoutIndex}`.replace(/\/{2,}/g, "/") || "/";
+  return normalizeRoutePath(withoutIndex);
 }
 
 export function parseFolioDoc(sourcePath: string, raw: string): FolioDoc {

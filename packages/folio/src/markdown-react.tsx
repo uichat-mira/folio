@@ -12,12 +12,14 @@ import {
 let mermaidRenderSequence = 0;
 
 export type FolioMarkdownProps = {
+  as?: "article" | "section" | "div";
   source: string;
   options?: FolioMarkdownRenderOptions;
   className?: string;
 } & Omit<HTMLAttributes<HTMLElement>, "children" | "dangerouslySetInnerHTML">;
 
 export function FolioMarkdown({
+  as: Body = "article",
   source,
   options,
   className = "folio-markdown",
@@ -26,12 +28,13 @@ export function FolioMarkdown({
   const containerRef = useRef<HTMLElement>(null);
   const html = useMemo(
     () => renderFolioMarkdown(source, options),
-    [source, options?.headingAnchors, options?.removeH1],
+    [source, options?.headingAnchors, options?.removeH1, options?.staticBase, options?.trailingSlash],
   );
 
   useEffect(() => {
     if (!containerRef.current) return;
 
+    const appearanceRoot = containerRef.current.closest(".folio-scope") ?? document.documentElement;
     let cancelled = false;
     let rendering = false;
     let queued = false;
@@ -57,7 +60,7 @@ export function FolioMarkdown({
 
         // Diagram colors follow the effective semantic palette, never the
         // code highlighter theme. Computed values handle brand CSS overrides.
-        const rootStyle = getComputedStyle(document.documentElement);
+        const rootStyle = getComputedStyle(appearanceRoot);
         const token = (name: string) =>
           rootStyle.getPropertyValue(`--folio-${name}`).trim();
 
@@ -124,7 +127,7 @@ export function FolioMarkdown({
     const observer = new MutationObserver(() => {
       void renderMermaid();
     });
-    observer.observe(document.documentElement, {
+    observer.observe(appearanceRoot, {
       attributes: true,
       attributeFilter: ["data-folio-theme", "data-folio-preset"],
     });
@@ -133,12 +136,12 @@ export function FolioMarkdown({
       cancelled = true;
       observer.disconnect();
     };
-  }, [html]);
+  }, [html, Body]);
 
   return (
-    <article
+    <Body
       {...props}
-      ref={containerRef}
+      ref={node => { containerRef.current = node; }}
       className={className}
       dangerouslySetInnerHTML={{ __html: html }}
     />

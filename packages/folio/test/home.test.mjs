@@ -35,6 +35,7 @@ function baseConfig(overrides = {}) {
   return {
     title: "Field Notes",
     description: "A small journal",
+    trailingSlash: true,
     siteUrl: "https://example.com",
     collections: [
       { path: "/notes", title: "Notes" },
