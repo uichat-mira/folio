@@ -1,6 +1,5 @@
 import { resolveFolioAppearance, resolveFolioCodePalette, type FolioResolvedAppearance } from "../core/appearance";
 import type { FolioConfig } from "../types";
-import type { FolioUiOptions } from "../ui-types";
 
 type Scheme = "light" | "dark";
 export type FolioAppearanceController = {
@@ -16,7 +15,7 @@ export type FolioAppearanceController = {
 
 export type FolioAppearanceOptions = {
   config?: Pick<FolioConfig, "appearance">;
-  ui?: Pick<FolioUiOptions, "theme" | "defaultTheme">;
+  ui?: { theme?: boolean; defaultTheme?: FolioResolvedAppearance["scheme"] };
 };
 
 // The legacy folio-theme key also stored OS-derived values.

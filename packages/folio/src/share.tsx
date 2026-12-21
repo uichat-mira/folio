@@ -1,3 +1,4 @@
+import { shareFolioPage, shareLabels } from "./ui/share/share-page";
 import { useState } from "react";
 
 export type FolioShareButtonProps = {
@@ -16,34 +17,9 @@ export function FolioShareButton({
   const [label, setLabel] = useState("分享");
 
   async function share() {
-    const url = window.location.href;
-    try {
-      if (typeof navigator.share === "function") {
-        await navigator.share({
-          title,
-          text: text || title,
-          url,
-        });
-        setLabel("已分享");
-      } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
-        setLabel("链接已复制");
-      } else {
-        const input = document.createElement("textarea");
-        input.value = url;
-        input.style.position = "fixed";
-        input.style.opacity = "0";
-        document.body.appendChild(input);
-        input.select();
-        document.execCommand("copy");
-        input.remove();
-        setLabel("链接已复制");
-      }
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      setLabel("分享失败");
-    }
-
+    const result = await shareFolioPage({ title, text });
+    if (result === "cancelled") return;
+    setLabel(shareLabels[result]);
     window.setTimeout(() => setLabel("分享"), 1800);
   }
 

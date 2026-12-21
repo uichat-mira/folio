@@ -1,7 +1,7 @@
 import { build, preview } from "vite";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
@@ -12,6 +12,8 @@ const config = {
   build: { outDir: "dist-appearance", rollupOptions: { input: "appearance.html" } },
 };
 await build(config);
+// Serve both independently built pages in one browser, with separate DOMs.
+cpSync("dist-shell", "dist-appearance/shell", { recursive: true });
 const server = await preview({ ...config, preview: { host: "127.0.0.1", port: 0 } });
 const profile = mkdtempSync(join(tmpdir(), "folio-appearance-"));
 try {

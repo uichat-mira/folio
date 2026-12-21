@@ -555,6 +555,59 @@ Put the scope on a dedicated **parent** of the components. Keep host controls ou
 
 Use side-effect imports in the order above, skipping unused entries. Each public CSS file is explicitly listed in package exports and sideEffects. No JS import loads CSS automatically. Importing the whole-site stylesheet anywhere in the page reintroduces its document-wide defaults.
 
+### Static header and footer (0.6.0 candidate)
+
+Render at build time with the same navigation, collection documents and
+structured footer as React. Pass a route without the deployment base.
+The returned HTML uses native links and disclosures, including on mobile.
+
+```ts
+import { renderFolioStaticHeader, renderFolioStaticFooter } from "@uichat-mira/folio/vite";
+
+const site = {
+  config: { title: "Notes", description: "Essays", navigation: [{ label: "Read", href: "/notes" }] },
+  base: "/journal/",
+};
+const header = renderFolioStaticHeader(site, { pathname: "/notes" });
+const footer = renderFolioStaticFooter(site);
+const html = '<div class="folio-scope">' + header + '<main>…</main>' + footer + '</div>';
+```
+
+A Folio static build context can replace `site` directly. Use `brandHtml`
+(inside the home link) and `actionsHtml` (once in the header rail) only for
+trusted site markup. Configure trusted destinations. Root-relative links and
+logo paths receive the base once. The existing whole-site stylesheet works;
+for scoped use, include tokens, header and footer CSS even on script-free pages.
+
+Optional browser enhancement, after the header exists:
+
+```ts
+import { createFolioAppearanceStore, enhanceFolioHeader } from "@uichat-mira/folio/shell";
+
+const scope = document.querySelector<HTMLElement>(".folio-scope")!;
+const appearance = createFolioAppearanceStore();
+const unmount = appearance.mount(scope);
+const detach = enhanceFolioHeader(scope.querySelector("header")!, {
+  appearance,
+  onSearch: () => document.querySelector<HTMLDialogElement>("#search")?.showModal(),
+  share: { title: document.title },
+});
+
+function dispose() {
+  detach();
+  unmount();
+}
+```
+
+Omit unavailable tools. Supply the existing mounted store for synchronized
+theme labels, or pass `onToggleTheme` to delegate to a host control. The store
+takes priority. Initializing the same header again replaces its handlers.
+Escape closes the innermost open disclosure and focuses its summary.
+`shareFolioPage({ title, text, url })` defaults to the current URL and returns
+`shared`, `cancelled`, `copied` or `failed`. Only an absent native share API
+uses the copy path. The client entry uses the browser DOM and Folio's own
+appearance and sharing code. It imports no React, Router or Vite runtime.
+
 ## Markdown compatibility rendering
 
 Consumers with custom page shells can reuse Folio's compatibility renderer instead of maintaining a second static Markdown pipeline:

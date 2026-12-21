@@ -271,11 +271,16 @@ try {
     log,
   });
 
+  const shell = assertStep("static shell", spawnSync(process.execPath, ["shell.mjs"], {
+    cwd: viteConsumer.appDir, encoding: "utf8", timeout: 120_000,
+  }));
+  log(shell.stdout.trim());
+
   if (process.env.FOLIO_CHROME_BIN) {
     assertStep("appearance browser", spawnSync(process.execPath, ["appearance.mjs"], {
       cwd: viteConsumer.appDir, encoding: "utf8", timeout: 180_000,
     }));
-    log("[appearance] Chrome passed standalone and App theme lifecycle, Markdown, Mermaid and both home templates");
+    log("[appearance] Chrome passed standalone and App theme lifecycle, Markdown, Mermaid, both home templates and mobile shell");
   }
 
   verifyStaticConsumer({

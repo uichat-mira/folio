@@ -133,7 +133,7 @@ export type FolioStaticBuildOptions = {
   siteIndexing?: "index" | "noindex";
 };
 
-function normalizeBase(base: string): string {
+export function normalizeBase(base: string): string {
   if (!base || base === "/") return "";
   return `/${base.replace(/^\/+|\/+$/g, "")}`;
 }

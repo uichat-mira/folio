@@ -35,3 +35,5 @@ export type {
   FolioStaticTreeNavOptions,
   FolioStaticRoute,
 } from "./build/vite-adapter";
+export { renderFolioStaticHeader, renderFolioStaticFooter } from "./build/static-shell";
+export type { FolioStaticHeaderOptions } from "./build/static-shell";

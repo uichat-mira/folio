@@ -118,6 +118,17 @@ async function run() {
       host.querySelector(template === "portal" ? ".folio-home--portal" : ".folio-editorial-home"), template);
   }
   root.unmount();
+  output.textContent = "mobile shell";
+  const frame = document.createElement("iframe");
+  frame.width = "390";
+  frame.height = "844";
+  frame.src = "/shell/shell.html";
+  await new Promise<void>(resolve => {
+    frame.onload = () => resolve();
+    document.body.append(frame);
+  });
+  const result = frame.contentDocument?.querySelector("output")?.textContent;
+  check(result === "PASS", result ?? "missing shell result");
   output.textContent = "PASS";
 }
 run().catch(error => { output.textContent = String(error); });

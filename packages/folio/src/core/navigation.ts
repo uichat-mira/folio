@@ -70,6 +70,7 @@ export type FolioResolvedNavItem = FolioNavLinkItem | FolioNavMenuItem;
  * its trailing slash because `fol.io/` and `fol.io` are the same route.
  */
 export function folioNavHref(path: string): string {
+  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(path)) return path;
   return path === "/" ? "/" : path.replace(/\/$/, "");
 }
 
