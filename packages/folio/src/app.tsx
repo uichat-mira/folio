@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -17,9 +16,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { normalizeBasePath } from "./core/config";
-import { resolveFolioAppearance } from "./core/appearance";
-import type { FolioResolvedAppearance } from "./core/appearance";
-import { FolioAppearanceContext, type FolioAppearanceController } from "./ui/appearance-react";
+import { FolioAppearanceProvider, useFolioAppearance } from "./ui/appearance-react";
 import { FolioHome } from "./ui/home/FolioHome";
 import { FolioHeader } from "./ui/header";
 import { FolioFooter } from "./ui/footer";
@@ -56,21 +53,6 @@ import type {
 
 function href(path: string): string {
   return path === "/" ? "/" : path.replace(/\/$/, "");
-}
-
-// The prior "folio-theme" key also held an OS-derived effective color; it
-// therefore cannot identify an explicit user preference. Use a dedicated key.
-const USER_THEME_KEY = "folio-theme-choice";
-
-function savedUserTheme(): "light" | "dark" | undefined {
-  if (typeof window === "undefined") return undefined;
-  const value = window.localStorage.getItem(USER_THEME_KEY);
-  return value === "light" || value === "dark" ? value : undefined;
-}
-
-function currentSystemTheme(): "light" | "dark" {
-  if (typeof window === "undefined") return "light";
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 function DocumentPage({
@@ -338,70 +320,12 @@ function Shell({
     ui?.footerOnDocs,
   );
   const showSiteFooter = footerVisible(current);
-  const configuredAppearance = useMemo(() => resolveFolioAppearance(config), [config]);
-  const themePreference = ui?.defaultTheme ?? configuredAppearance.scheme;
+  const { effectiveScheme, setScheme } = useFolioAppearance();
   const [searchOpen, setSearchOpen] = useState(false);
-  const [userTheme, setUserTheme] = useState(savedUserTheme);
-  const [systemTheme, setSystemTheme] = useState<"light" | "dark">(currentSystemTheme);
-  const [appearancePreview, setAppearancePreview] =
-    useState<Partial<FolioResolvedAppearance> | null>(null);
-
-  // Single selection chain: temporary preview > explicit reader choice >
-  // site configuration > operating system. Only Header clicks are persisted.
-  const selectedScheme = appearancePreview?.scheme ?? userTheme ?? themePreference;
-  const effectiveTheme = !themeEnabled ? "light"
-    : selectedScheme === "system" ? systemTheme : selectedScheme;
-  const activeAppearance: FolioResolvedAppearance = {
-    preset: appearancePreview?.preset ?? configuredAppearance.preset,
-    scheme: selectedScheme,
-    codePalette: appearancePreview?.codePalette ?? configuredAppearance.codePalette,
-  };
-
-  const preview = useCallback((changes: Partial<FolioResolvedAppearance>) => {
-    if (Object.keys(changes).length === 0) return;
-    setAppearancePreview(current => {
-      const next = { ...current, ...changes };
-      // Reuse the strict Core allow-lists; invalid runtime values never reach
-      // document attributes, even if a JS consumer bypasses TypeScript.
-      resolveFolioAppearance({ appearance: { ...configuredAppearance, ...next } });
-      return next;
-    });
-  }, [configuredAppearance]);
-
-  const resetPreview = useCallback(() => setAppearancePreview(null), []);
-  const appearanceControls: FolioAppearanceController = useMemo(() => ({
-    appearance: activeAppearance,
-    effectiveScheme: effectiveTheme,
-    isPreviewing: appearancePreview !== null,
-    preview,
-    resetPreview,
-  }), [
-    activeAppearance.preset, activeAppearance.scheme, activeAppearance.codePalette,
-    effectiveTheme, appearancePreview !== null, preview, resetPreview,
-  ]);
-
   useEffect(() => {
     setSearchOpen(false);
     window.scrollTo(0, 0);
   }, [location.pathname]);
-
-  useEffect(() => {
-    if (!themeEnabled || selectedScheme !== "system") return;
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const update = () => setSystemTheme(media.matches ? "dark" : "light");
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [themeEnabled, selectedScheme]);
-
-  useEffect(() => {
-    // FolioApp is the sole owner of root appearance markers. Consumers preview
-    // via context rather than competing effects writing document.dataset.
-    document.documentElement.dataset.folioPreset = activeAppearance.preset;
-    document.documentElement.dataset.folioCodePalette = activeAppearance.codePalette;
-    document.documentElement.dataset.folioTheme = effectiveTheme;
-    document.documentElement.style.colorScheme = effectiveTheme;
-  }, [effectiveTheme, activeAppearance.preset, activeAppearance.codePalette]);
 
   useEffect(() => {
     if (!searchEnabled) return;
@@ -420,21 +344,7 @@ function Shell({
     setSearchOpen(true);
   }
 
-  function toggleTheme() {
-    const next = effectiveTheme === "dark" ? "light" : "dark";
-    window.localStorage.setItem(USER_THEME_KEY, next);
-    setUserTheme(next);
-    // A deliberate Header click wins over a temporary scheme preview, but
-    // leaves preset/code previews untouched until their explicit reset.
-    setAppearancePreview(current => {
-      if (!current || current.scheme === undefined) return current;
-      const { scheme: _discard, ...remaining } = current;
-      return Object.keys(remaining).length ? remaining : null;
-    });
-  }
-
   return (
-    <FolioAppearanceContext.Provider value={appearanceControls}>
     <div className="folio-shell">
       <FolioHeader
         config={config}
@@ -444,9 +354,9 @@ function Shell({
         searchEnabled={searchEnabled}
         themeEnabled={themeEnabled}
         shareEnabled={shareEnabled}
-        darkMode={effectiveTheme === "dark"}
+        darkMode={effectiveScheme === "dark"}
         onSearch={openSearch}
-        onToggleTheme={toggleTheme}
+        onToggleTheme={() => setScheme(effectiveScheme === "dark" ? "light" : "dark")}
         brand={slots?.headerBrand}
         actions={slots?.headerActions}
       />
@@ -543,7 +453,6 @@ function Shell({
 
       {searchOpen ? <SearchOverlay docs={docs} onClose={() => setSearchOpen(false)} /> : null}
     </div>
-    </FolioAppearanceContext.Provider>
   );
 }
 
@@ -559,7 +468,9 @@ export function FolioApp({
   return (
     <BrowserRouter basename={basename === "/" ? undefined : basename.replace(/\/$/, "")}>
       <FolioNavigationStateProvider>
-        <Shell config={config} docs={docs} slots={slots} ui={ui} />
+        <FolioAppearanceProvider config={config} ui={ui}>
+          <Shell config={config} docs={docs} slots={slots} ui={ui} />
+        </FolioAppearanceProvider>
       </FolioNavigationStateProvider>
     </BrowserRouter>
   );

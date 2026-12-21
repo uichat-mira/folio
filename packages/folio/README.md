@@ -602,30 +602,53 @@ Verified on 2026-11-01:
 
 The predecessor `@uichat-mira/docs` package stays available for existing consumers during migration.
 
-## Appearance previews and composable homes (0.2.0, FOL-051)
+## Standalone appearance and composable homes (0.6.0 candidate)
 
-These APIs are included in npm `0.2.0`. Import the single `@uichat-mira/folio/styles.css` entry as usual.
+Use one owner per root. Inside a `FolioApp` slot, call the hook directly.
+A standalone React host needs no router for appearance controls:
 
 ```tsx
-import { FolioApp, FolioHome, useFolioAppearance, type FolioConfig, type FolioDoc } from "@uichat-mira/folio";
+import { FolioAppearanceProvider, useFolioAppearance } from "@uichat-mira/folio";
+import "@uichat-mira/folio/styles.css";
 
-function ThemeExplorer({ config, docs }: { config: FolioConfig; docs: FolioDoc[] }) {
-  const { appearance, effectiveScheme, isPreviewing, preview, resetPreview } = useFolioAppearance();
-  return (
-    <section aria-label="Theme explorer">
-      <button onClick={() => preview({ preset: "graphite", scheme: "dark", codePalette: "xuanmo" })}>
-        Preview Graphite ({effectiveScheme})
-      </button>
-      <button onClick={resetPreview} disabled={!isPreviewing}>Reset preview</button>
-      <p>Current preset: {appearance.preset}</p>
-      <FolioHome config={config} docs={docs} template="editorial" as="div" />
-    </section>
-  );
+function Controls() {
+  const { effectiveScheme, effectiveCodePalette, preview, resetPreview, setScheme } = useFolioAppearance();
+  return <>
+    <output>{effectiveScheme} / {effectiveCodePalette}</output>
+    <button onClick={() => preview({ preset: "graphite", scheme: "system", codePalette: "xuanmo" })}>Try Graphite</button>
+    <button onClick={resetPreview}>Reset preview</button>
+    <button onClick={() => setScheme("dark")}>Save dark</button>
+    <button onClick={() => setScheme(null)}>Use site default</button>
+  </>;
 }
 
-// Supply <ThemeExplorer config={config} docs={docs} /> inside a FolioApp slot
-// or descendant: the hook needs the FolioApp provider.
+export function Example() {
+  return <FolioAppearanceProvider><Controls /></FolioAppearanceProvider>;
+}
 ```
+
+For a static page, use the same state without mounting React or a router:
+
+```ts
+import { createFolioAppearanceStore } from "@uichat-mira/folio";
+
+const store = createFolioAppearanceStore({ config: { appearance: { preset: "editorial" } } });
+const detach = store.mount();
+const unsubscribe = store.subscribe(() => console.log(store.getSnapshot().effectiveScheme));
+store.preview({ scheme: "system" });
+store.resetPreview();
+// When the host is removed:
+unsubscribe();
+detach();
+```
+
+Both owners accept `config` and `ui`. They default to the document element.
+For scoped styles, supply the existing `.folio-scope` element via the provider's
+`root` prop or `store.mount(element)`. Detaching restores the previous markers
+and removes the media listener. Discard the store to end a preview session.
+If storage is blocked, explicit choices last for the lifetime of that store.
+`setScheme(null)` clears the saved choice. A deliberate choice clears only
+the scheme preview, preserving any preset and palette preview.
 
 `preview()` merges a partial **session-only** appearance override; `resetPreview()`
 returns to the reader's explicit light/dark choice, then `ui.defaultTheme` /

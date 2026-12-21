@@ -1,0 +1,123 @@
+import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
+import { MemoryRouter } from "react-router-dom";
+import {
+  createFolioAppearanceStore, FolioApp, FolioAppearanceProvider, FolioHome, FolioMarkdown, useFolioAppearance,
+  type FolioAppearanceController, type FolioDoc, type FolioHomeTemplate,
+} from "@uichat-mira/folio";
+import "@uichat-mira/folio/styles.css";
+
+const config = { title: "Notes", description: "Field notes", collections: [{ path: "/notes", title: "Notes" }] };
+const docs: FolioDoc[] = [{
+  id: "one", path: "/notes/one", sourcePath: "one.md", title: "First", type: "article",
+  group: "", description: "", order: 1, body: "", tags: [], headings: [], data: {},
+}];
+const source = "~~~js\nconst x = 1\n~~~\n\n~~~mermaid\ngraph TD\nA-->B\n~~~";
+let controls: FolioAppearanceController;
+function Reader() {
+  controls = useFolioAppearance();
+  return <FolioMarkdown source={source}/>;
+}
+
+const output = document.querySelector("output")!;
+const host = document.getElementById("root")!;
+const key = "folio-theme-choice";
+function check(condition: unknown, message: string) {
+  if (!condition) throw Error(output.textContent + " / " + message);
+}
+function background() {
+  return getComputedStyle(host.querySelector(".folio-code-frame")!).backgroundColor;
+}
+async function diagram(previous?: string) {
+  for (let i = 0; i < 200; i++) {
+    const node = host.querySelector("[data-mermaid] svg .node rect");
+    const fill = node && getComputedStyle(node).fill;
+    if (fill && fill !== previous) return fill;
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  throw Error(output.textContent + " / Mermaid did not repaint");
+}
+
+async function run() {
+  history.replaceState(null, "", "/");
+  const system = window.matchMedia("(prefers-color-scheme: dark)");
+  let dark = false;
+  Object.defineProperty(system, "matches", { get: () => dark });
+  const matchMedia = window.matchMedia.bind(window);
+  window.matchMedia = query => query === system.media ? system : matchMedia(query);
+  for (const app of [false, true]) {
+    output.textContent = app ? "App" : "standalone";
+    dark = false;
+    localStorage.setItem(key, "dark");
+    function mount() {
+      const root = createRoot(host);
+      flushSync(() => root.render(app
+        ? <FolioApp config={config} docs={docs} slots={{ home: <Reader/> }}/>
+        : <FolioAppearanceProvider><Reader/></FolioAppearanceProvider>));
+      return root;
+    }
+    const root = mount();
+    const header = host.querySelector<HTMLButtonElement>(".folio-theme-toggle");
+    check(controls.effectiveScheme === "dark" && background() === "rgb(22, 30, 28)", "saved choice");
+    const initial = await diagram();
+    flushSync(() => controls.preview({ scheme: "light", preset: "graphite", codePalette: "xuanzhi" }));
+    check(controls.effectiveScheme === "light" && background() === "rgb(245, 242, 235)", "preview");
+    check(!app || header?.ariaLabel === "切换到暗色模式", "Header drift");
+    check(localStorage.getItem(key) === "dark", "preview persisted");
+    const light = await diagram(initial);
+    flushSync(controls.resetPreview);
+    check(controls.effectiveScheme === "dark" && !controls.isPreviewing, "reset");
+    check(await diagram(light) === initial, "restored diagram");
+    flushSync(() => controls.preview({ scheme: "system", preset: "editorial", codePalette: "xuanmo" }));
+    check(controls.effectiveScheme === "light" && background() === "rgb(22, 30, 28)", "independent palette");
+    dark = true;
+    flushSync(() => system.dispatchEvent(new Event("change")));
+    check(controls.effectiveScheme === "dark" && localStorage.getItem(key) === "dark", "system");
+    flushSync(() => app ? header!.click() : controls.setScheme("light"));
+    check(controls.appearance.preset === "editorial" && controls.appearance.scheme === "light" &&
+      localStorage.getItem(key) === "light", "explicit choice");
+    root.unmount();
+    const again = mount();
+    check(!controls.isPreviewing && controls.effectiveScheme === "light" &&
+      controls.effectiveCodePalette === "porcelain", "remount");
+    again.unmount();
+  }
+  output.textContent = "static scope";
+  const page = document.documentElement;
+  const previous = page.dataset.folioTheme;
+  const scope = document.createElement("section");
+  scope.className = "folio-scope";
+  host.append(scope);
+  const store = createFolioAppearanceStore();
+  const detach = store.mount(scope);
+  store.preview({ scheme: "dark", preset: "graphite" });
+  check(scope.dataset.folioTheme === "dark" && page.dataset.folioTheme === previous, "leaked theme");
+  store.resetPreview();
+  check(scope.dataset.folioTheme === "light", "lost explicit choice");
+  detach();
+  check(!scope.hasAttribute("data-folio-theme"), "stale attribute");
+  scope.remove();
+
+  output.textContent = "Mermaid fallback";
+  const fallback = createRoot(host);
+  const broken = "graph TD\nA-->[";
+  flushSync(() => fallback.render(<FolioMarkdown source={"~~~mermaid\n" + broken + "\n~~~"}/>));
+  for (let i = 0; i < 200 && !host.querySelector("[data-mermaid] pre:not(:has(code))"); i++) {
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  check(host.querySelector("[data-mermaid] pre:not(:has(code))")?.textContent?.trim() === broken, "lost source");
+  fallback.unmount();
+
+  output.textContent = "templates";
+  const root = createRoot(host);
+  for (const template of ["portal", "editorial"] as FolioHomeTemplate[]) {
+    flushSync(() => root.render(<MemoryRouter basename="/folio" initialEntries={["/folio/"]}>
+      <main><FolioHome config={config} docs={docs} template={template} as="div"/></main>
+    </MemoryRouter>));
+    check(host.querySelectorAll("main").length === 1 && host.querySelector('a[href="/folio/notes/one"]') &&
+      host.querySelector(template === "portal" ? ".folio-home--portal" : ".folio-editorial-home"), template);
+  }
+  root.unmount();
+  output.textContent = "PASS";
+}
+run().catch(error => { output.textContent = String(error); });

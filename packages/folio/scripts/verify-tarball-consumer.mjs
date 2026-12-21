@@ -271,6 +271,13 @@ try {
     log,
   });
 
+  if (process.env.FOLIO_CHROME_BIN) {
+    assertStep("appearance browser", spawnSync(process.execPath, ["appearance.mjs"], {
+      cwd: viteConsumer.appDir, encoding: "utf8", timeout: 180_000,
+    }));
+    log("[appearance] Chrome passed standalone and App theme lifecycle, Markdown, Mermaid and both home templates");
+  }
+
   verifyStaticConsumer({
     consumerDir,
     appDir: viteConsumer.appDir,

@@ -11,8 +11,9 @@ export type { FolioListPageData, FolioListPageNavigation, FolioListPaginationOpt
 export type { FolioListEntry, FolioListRow, FolioEntryListProps, FolioEntryTagLink } from "./ui/entry-list/EntryList";
 export type { FolioListPageProps } from "./ui/entry-list/ListPage";
 export type { FolioHomeProps } from "./ui/home/FolioHome";
-export { useFolioAppearance } from "./ui/appearance-react";
-export type { FolioAppearanceController } from "./ui/appearance-react";
+export { FolioAppearanceProvider, useFolioAppearance } from "./ui/appearance-react";
+export { createFolioAppearanceStore } from "./ui/appearance-store";
+export type { FolioAppearanceController, FolioAppearanceOptions } from "./ui/appearance-store";
 export { resolveFolioReaderKind, shouldShowFolioPageFooter } from "./ui/page-presentation";
 export type { FolioReaderKind } from "./ui/page-presentation";
 export { FolioHeader } from "./ui/header";

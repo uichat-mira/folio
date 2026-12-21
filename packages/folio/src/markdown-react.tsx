@@ -32,6 +32,7 @@ export function FolioMarkdown({
   useEffect(() => {
     if (!containerRef.current) return;
 
+    const appearanceRoot = containerRef.current.closest(".folio-scope") ?? document.documentElement;
     let cancelled = false;
     let rendering = false;
     let queued = false;
@@ -57,7 +58,7 @@ export function FolioMarkdown({
 
         // Diagram colors follow the effective semantic palette, never the
         // code highlighter theme. Computed values handle brand CSS overrides.
-        const rootStyle = getComputedStyle(document.documentElement);
+        const rootStyle = getComputedStyle(appearanceRoot);
         const token = (name: string) =>
           rootStyle.getPropertyValue(`--folio-${name}`).trim();
 
@@ -124,7 +125,7 @@ export function FolioMarkdown({
     const observer = new MutationObserver(() => {
       void renderMermaid();
     });
-    observer.observe(document.documentElement, {
+    observer.observe(appearanceRoot, {
       attributes: true,
       attributeFilter: ["data-folio-theme", "data-folio-preset"],
     });
