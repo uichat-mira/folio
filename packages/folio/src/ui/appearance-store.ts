@@ -43,7 +43,7 @@ export function createFolioAppearanceStore(options: FolioAppearanceOptions = {})
   let patch: Partial<FolioResolvedAppearance> = {};
   const media = typeof window === "undefined" ? undefined : window.matchMedia?.("(prefers-color-scheme: dark)");
   const subscribers = new Set<() => void>();
-  let mounted = false;
+  let mounted: (() => void) | undefined;
 
   function snapshot(): FolioAppearanceController {
     const appearance: FolioResolvedAppearance = {
@@ -112,7 +112,7 @@ export function createFolioAppearanceStore(options: FolioAppearanceOptions = {})
 
   function mount(root: HTMLElement = document.documentElement) {
     if (mounted) throw new Error("Folio appearance store already mounted");
-    mounted = true;
+    mounted = apply;
     const keys = ["folioPreset", "folioCodePalette", "folioTheme"] as const;
     const previous = { ...root.dataset };
     const colorScheme = root.style.colorScheme;
@@ -131,6 +131,7 @@ export function createFolioAppearanceStore(options: FolioAppearanceOptions = {})
     if (snapshot().effectiveScheme !== current.effectiveScheme) publish();
     else apply();
     return () => {
+      if (mounted !== apply) return;
       unsubscribe();
       media?.removeEventListener("change", onChange);
       for (const key of keys) {
@@ -138,7 +139,7 @@ export function createFolioAppearanceStore(options: FolioAppearanceOptions = {})
         else root.dataset[key] = previous[key];
       }
       root.style.colorScheme = colorScheme;
-      mounted = false;
+      mounted = undefined;
     };
   }
 

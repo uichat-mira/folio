@@ -1,4 +1,4 @@
-export { folioNavHref, folioStaticHref } from "./core/paths";
+export { folioNavHref, folioStaticHref, normalizeBasePath } from "./core/paths";
 export type { FolioReaderAttributes, FolioReaderBodyOptions, FolioReaderOptions } from "./core/article-reader";
 export { FolioApp } from "./app";
 export { FolioArticleReader } from "./ui/article-reader";
@@ -107,7 +107,6 @@ export type { FolioContentTree, FolioContentTreeNode, FolioContentTreeOptions } 
 export type { FolioDocCollection, FolioDocSection, FolioDocStructure } from "./core/docs-structure";
 export {
   defineFolioConfig,
-  normalizeBasePath,
   resolveGithubPagesBase,
 } from "./core/config";
 export {

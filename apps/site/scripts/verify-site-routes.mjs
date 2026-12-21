@@ -33,7 +33,8 @@ const tag = page("/blogs/tag/folio");
 const notFound = readFileSync(join(dist, "404.html"), "utf8");
 const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");
 
-assert.match(about, /folio-prerender--page/);
+assert.match(about, /<main class="folio-prerender"><h1>关于 Folio<\/h1>/);
+assert.match(home, /"@type":\s*"SoftwareSourceCode"/);
 assert.match(about, /<article class="folio-markdown">/);
 assert.match(about, /Git-native/);
 assert.match(home, /\/about/);
@@ -44,6 +45,7 @@ assert.match(designTokens, /class="design-ref-fallback"/);
 assert.doesNotMatch(designPrinciples, /<select[^>]*design-ref/i);
 assert.doesNotMatch(designTokens, /<select[^>]*design-ref/i);
 for(const [label, html] of [["Guide",guide],["Reference",reference],["Components",component]]) {
+  assert.match(html, /folio-static-doc-menu/, label + " lost its script-free mobile menu");
   assert.match(html, /folio-docs-shell/, label + " lost the reading shell");
   assert.match(html, /folio-tree-nav/, label + " lost the sidebar");
   assert.match(html, /folio-page-nav/, label + " lost the pager");

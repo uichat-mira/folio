@@ -1,3 +1,4 @@
+import { pageHref } from "./paths";
 import type { FolioDoc } from "../types";
 
 export type FolioEntryTagLink = { label: string; href: string };
@@ -35,11 +36,19 @@ export type FolioEntryListProps = {
   rowOptions?: (row: FolioListRow, index: number) => FolioListRowOptions | undefined;
 };
 
-export function listDestination(value: string, target?: "_blank" | "_self") {
+// Pagination supplies final URLs. Only entry destinations need page formatting.
+export function listDestination(
+  value: string,
+  target?: FolioListEntry["target"],
+  kind?: "route" | "link",
+  trailingSlash = false,
+) {
   if (value.trim() !== value || /[\x00-\x1f\\]/.test(value)) {
     throw new Error("Folio list entry: invalid href " + JSON.stringify(value));
   }
-  if (/^\/(?!\/)|^[?#]/.test(value)) return { href: value, external: false };
+  if (/^\/(?!\/)|^[?#]/.test(value)) {
+    return { href: kind ? pageHref(value, kind, trailingSlash) : value, external: false };
+  }
   let parsed: URL;
   try { parsed = new URL(value); } catch { throw new Error("Folio list entry: invalid href " + JSON.stringify(value)); }
   if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) {
@@ -48,14 +57,14 @@ export function listDestination(value: string, target?: "_blank" | "_self") {
   return { href: parsed.href, external: true, target: target === "_self" ? "_self" : "_blank" };
 }
 
-function part(value: FolioEntryTagLink) {
-  return { label: value.label, link: listDestination(value.href, "_self") };
-}
-
 export function resolveEntryList({
   entries, headingLevel = "h2", variant = "editorial", showNumbers = true,
   numberOffset = 0, tagLinks, rowOptions,
-}: FolioEntryListProps) {
+}: FolioEntryListProps, trailingSlash = false) {
+  function part(value: FolioEntryTagLink) {
+    return { label: value.label, link: listDestination(value.href, "_self", "link", trailingSlash) };
+  }
+
   if (headingLevel !== "h2" && headingLevel !== "h3") throw new Error("Invalid Folio list heading");
   const shelf = variant === "shelf";
   const hasCovers = shelf && entries.some(row => Boolean(row.cover));
@@ -66,7 +75,7 @@ export function resolveEntryList({
   const rows = entries.map((row, index) => {
     const entry = "href" in row ? row : undefined;
     const path = "path" in row ? row.path : row.href;
-    const link = listDestination(path, entry?.target);
+    const link = listDestination(path, entry?.target, entry ? "link" : "route", trailingSlash);
     const options = rowOptions?.(row, numberOffset + index);
     const raw = options?.meta ?? entry?.meta;
     const meta = (typeof raw === "string" ? (raw ? [raw] : []) : raw ?? [])

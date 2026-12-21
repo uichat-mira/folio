@@ -15,7 +15,6 @@ import { applyFolioGitDates, readFolioGitDates } from "./git-dates";
 import {
   writeFolioStaticSite,
   type FolioStaticBuildOptions,
-  type FolioStaticHomeOverride,
 } from "../static";
 import { normalizeRoutePath } from "../core/paths";
 import type { FolioDoc, FolioConfig } from "../types";

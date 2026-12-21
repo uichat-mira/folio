@@ -38,6 +38,10 @@ for (const base of ["/", "/library/"]) {
     assert.ok(header.includes('href="' + base + 'docs/v1.2#new"'));
     assert.ok(header.includes('src="' + base + 'logo"'));
     assert.ok(header.includes('aria-current="page"'));
+    const directory = renderFolioStaticHeader({ base, docs: [doc], config: { ...config, trailingSlash: true } });
+    const directoryList = renderFolioStaticEntryList({ base, entries: [doc], trailingSlash: true });
+    assert.ok(directory.includes('href="' + base + 'docs/v1.2/#new"'));
+    assert.ok(directoryList.includes('href="' + base + 'docs/v1.2/"'));
   });
 
   test("Markdown links, images and code remain distinct at " + base, () => {

@@ -940,7 +940,7 @@ function defaultRoutes(context: FolioStaticBuildContext): FolioStaticRoute[] {
   ];
 }
 
-function defaultNotFound(context: FolioStaticBuildContext): FolioStaticRoute {
+function defaultNotFound(): FolioStaticRoute {
   return {
     path: "/404",
     title: "Page not found",
@@ -1041,7 +1041,7 @@ export function writeFolioStaticSite(
     context.config.trailingSlash,
   );
 
-  const notFound = options.notFound?.(context) ?? defaultNotFound(context);
+  const notFound = options.notFound?.(context) ?? defaultNotFound();
   // The 404 page is never indexable, even when a consumer-supplied not-found
   // route omits `robots`: the not-found default beats the site policy. An
   // explicit not-found `robots` still wins over this fallback, and the empty

@@ -1,7 +1,7 @@
 import { listDestination, resolveEntryList, type FolioEntryListProps } from "../core/entry-list";
 import { paginateFolioList, type FolioListPaginationOptions } from "../core/list-pagination";
 import { folioEscapeHtml as esc } from "./html";
-import { folioStaticHref } from "../core/paths";
+import { withDeploymentBase } from "../core/paths";
 
 export type FolioStaticEntryListOptions = FolioEntryListProps & {
   base?: string;
@@ -16,19 +16,18 @@ export function renderFolioStaticEntryList({ base = "/", trailingSlash, paginati
   if (!page.entries.length) return props.emptyMessage ? `<p class="folio-collection-empty">${esc(props.emptyMessage)}</p>` : "";
   const { classes, headingLevel, rows, hasCovers } = resolveEntryList({
     ...props, entries: page.entries, numberOffset: (props.numberOffset ?? 0) + page.offset,
-  });
-  const anchor = (cls: string, link: ReturnType<typeof listDestination>, content: string, attrs = "", kind?: "route") => {
+  }, trailingSlash);
+  const anchor = (cls: string, link: ReturnType<typeof listDestination>, content: string, attrs = "") => {
     const target = link.target === "_blank" ? ' target="_blank" rel="noopener noreferrer"' :
       link.target === "_self" ? ' target="_self"' : "";
-    return `<a class="${cls}"${attrs} href="${esc(folioStaticHref(base, link.href, kind, trailingSlash))}"${target}>${content}</a>`;
+    return `<a class="${cls}"${attrs} href="${esc(withDeploymentBase(base, link.href))}"${target}>${content}</a>`;
   };
   const entries = rows.map(({ row, link, tags, meta, number, category, titleLang, group, split, coverAlt }) => {
-    const kind = "path" in row ? "route" : undefined;
-    const title = split ? anchor("folio-entry-link", link, esc(row.title), "", kind) : esc(row.title);
+    const title = split ? anchor("folio-entry-link", link, esc(row.title)) : esc(row.title);
     const lang = titleLang === undefined ? "" : ` lang="${esc(titleLang)}"`;
     const marker = group === undefined ? "" : ` data-group="${esc(group)}"`;
     const image = hasCovers && row.cover
-      ? `<img class="folio-entry-cover" src="${esc(folioStaticHref(base, row.cover, "asset"))}" alt="${esc(coverAlt)}" loading="lazy" decoding="async">` : "";
+      ? `<img class="folio-entry-cover" src="${esc(withDeploymentBase(base, row.cover))}" alt="${esc(coverAlt)}" loading="lazy" decoding="async">` : "";
     const inner = (number ? `<span class="folio-entry-number" aria-hidden="true">${esc(number)}</span>` : "") +
       (hasCovers ? `<span class="folio-entry-cover-slot">${image}</span>` : "") +
       '<div class="folio-entry-copy">' +
@@ -41,7 +40,7 @@ export function renderFolioStaticEntryList({ base = "/", trailingSlash, paginati
       (tags.length ? '<span class="folio-entry-tags">' + tags.map(tag =>
         anchor("folio-entry-tag", tag.link, esc(tag.label))).join("") + "</span>" : "") +
       '</div><span class="folio-entry-arrow" aria-hidden="true">↗</span>';
-    return split ? `<div class="folio-entry"${marker}>${inner}</div>` : anchor("folio-entry", link, inner, marker, kind);
+    return split ? `<div class="folio-entry"${marker}>${inner}</div>` : anchor("folio-entry", link, inner, marker);
   }).join("");
   const list = `<div class="${classes}">${entries}</div>`;
   if (page.pageCount <= 1) return list;

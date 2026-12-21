@@ -1,7 +1,7 @@
 import { isFolioNavItemActive, resolveFolioNavigation, type FolioResolvedNavItem } from "../core/navigation";
 import type { FolioConfig, FolioDoc, FolioFooterLink } from "../types";
 import { folioEscapeHtml as esc } from "./html";
-import { folioStaticHref, folioNavHref, withDeploymentBase } from "../core/paths";
+import { folioStaticHref, withDeploymentBase } from "../core/paths";
 
 type Site = { config: FolioConfig; base?: string };
 export type FolioStaticHeaderOptions = {
@@ -26,7 +26,7 @@ function navItem(item: FolioResolvedNavItem, path: string, base: string, mobile:
   }
   const name = mobile ? "folio-mobile-group" : "folio-nav-menu";
   const groups = item.groups.map(group => {
-    const entries = group.entries.filter(entry => mobile || folioNavHref(entry.href) !== folioNavHref(item.href));
+    const entries = group.entries.filter(entry => mobile || entry.href !== item.href);
     if (!entries.length) return "";
     const heading = group.label ? `<span class="${name}__${mobile ? "label" : "group-label"}">${esc(group.label)}</span>` : "";
     const links = entries.map(entry => {

@@ -11,7 +11,6 @@ import { FolioToc, type FolioTocProps } from "./ui/toc";
 import { buildFolioNavigationTree, getFolioNavigationNeighbors } from "./core/navigation-tree";
 import { FolioTreeNav, type FolioTreeNavProps } from "./ui/tree-nav";
 import { FolioPageNav } from "./ui/page-nav";
-import { findFolioDocCollection } from "./core/docs-structure";
 import type { FolioDoc, FolioPageNavNeighbors } from "./types";
 
 export type FolioDocsShellProps = {

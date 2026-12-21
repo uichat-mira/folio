@@ -30,7 +30,7 @@ content/*.md
 
 ## 当前官方站会生成什么
 
-官方站 `apps/site` 使用自定义 `staticRoutes.routes`，代表性产物包括：
+官方站 `apps/site` 通过 `staticRoutes.home` 自定义首页，使用 `notFound` 定制错误页。其余内容由 Folio 默认渲染，代表性产物包括：
 
 ```text
 apps/site/dist/
@@ -111,7 +111,7 @@ Folio 只产出可部署静态文件；平台选择不反向进入 runtime：
 
 库默认的 `staticRoutes: true` 会为文档页输出侧边栏、页内目录和上一篇/下一篇，链接都指向真实生成的 HTML。
 
-官方站使用自定义 `staticRoutes.routes`：文档页同样输出侧边栏、页内目录和上一篇/下一篇；但站点顶栏导航是 React 特性，静态页面不包含它。自定义 route 的正文标记由站点自己组合，因此“无 JS 可读”是站点责任，不是库自动保证。
+官方站使用默认文档布局。关闭 JavaScript 后，读者仍可使用侧边栏、移动菜单、页内目录和上一篇／下一篇链接。站点顶栏由 React 渲染。
 
 ## 只覆写首页
 

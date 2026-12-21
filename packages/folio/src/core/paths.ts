@@ -22,6 +22,12 @@ export function folioNavHref(value: string): string {
   return (path.startsWith("/") ? normalizeRoutePath(path) : path.replace(/\/+$/, "")) + suffix;
 }
 
+/** Active navigation compares pathnames. Links retain their full query and hash. */
+export function navigationPath(value: string): string {
+  const [path] = splitSuffix(value);
+  return path.startsWith("/") && !external.test(path) ? normalizeRoutePath(path) : path;
+}
+
 /** Keep navigation matching independent of the deployment location. */
 export function withDeploymentBase(base: string, href: string): string {
   return href.startsWith("/") && !href.startsWith("//")

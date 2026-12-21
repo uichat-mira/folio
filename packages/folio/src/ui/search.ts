@@ -138,6 +138,7 @@ export function createFolioSearch({
     if (!query && !source.suggestions) {
       controller?.abort();
       status.textContent = "";
+      action.onclick = null;
       action.hidden = true;
       return;
     }
@@ -155,6 +156,7 @@ export function createFolioSearch({
   }
   function close() {
     if (!dialog.open) return;
+    composing = false;
     controller?.abort();
     action.onclick = null;
     results.replaceChildren();

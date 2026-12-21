@@ -209,6 +209,21 @@ test("the root route keeps its slash and never prefix-matches everything", () =>
   assert.equal(isFolioNavItemActive(docs, "/docs-archive"), false);
 });
 
+test("active states compare paths without rewriting link suffixes or relative links", () => {
+  for (const slash of [false, true]) {
+    const [item, relative, local] = resolveFolioNavigation([
+      { label: "Read", href: "/read/?issue=2#part/" },
+      { label: "Relative", href: "../other/" },
+      { label: "Anchor", href: "#part" },
+    ], [], slash);
+    assert.equal(item.href, slash ? "/read/?issue=2#part/" : "/read?issue=2#part/");
+    assert.equal(relative.href, "../other/");
+    assert.equal(isFolioNavItemActive(item, "/read"), true);
+    assert.equal(isFolioNavItemActive(item, "/reader"), false);
+    assert.equal(isFolioNavItemActive(local, "/read"), false);
+  }
+});
+
 test("a menu is active when any of its entries matches", () => {
   const [item] = resolveFolioNavigation([
     {

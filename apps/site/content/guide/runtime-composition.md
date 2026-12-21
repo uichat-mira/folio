@@ -327,7 +327,7 @@ slots={{ home: <SiteHome docs={content} /> }}
 
 默认静态壳的链接都指向真实生成的 HTML，禁用 JavaScript 也能读文档、用页内目录、翻上一篇／下一篇；但它是通用壳，不含顶栏下拉菜单、搜索覆盖层与主题切换。需要自定义静态布局时，消费站拥有 `staticRoutes`：可以复用 `renderFolioStaticTreeNav(context, doc)`、`renderFolioStaticToc(headings, { title })`、`renderFolioStaticPageNav(context, doc)` 这些公开 helper（来自 `@uichat-mira/folio/vite`），以保持与 React 同一份导航树和排序，而不是另写一套。
 
-官方站的 [static-routes.ts](https://github.com/uichat-mira/folio/blob/dev/apps/site/src/static-routes.ts) 就是这种消费方式：静态路由由站点自己组合，但树、目录与分页仍来自 Folio 的公开 helper。字段与 SEO 细节见[静态构建与 SEO](/reference/seo)，构建阶段见 [Vite 构建集成](/reference/build-integration)。
+官方站通过 [static-routes.ts](https://github.com/uichat-mira/folio/blob/dev/apps/site/src/static-routes.ts) 将同一个 `HomePage` 渲染成静态首页，并设置首页结构化数据。文档、文章和归档直接使用 Folio 的默认渲染。详见[静态构建与 SEO](/reference/seo)和 [Vite 构建集成](/reference/build-integration)。
 
 ## 消费站拥有什么
 

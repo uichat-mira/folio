@@ -246,7 +246,7 @@ export function HomePage({ docs, trailingSlash }: HomePageProps) {
               <div className="portal-design-card__bottom"><strong>组合而非复制</strong><span>Header、Popover 与可演进的布局</span></div>
             </div>
           </div>
-          <ThemeExplorerGate docs={docs} />
+          <ThemeExplorerGate />
           <DesignMobileMotion />
         </div>
       </section>

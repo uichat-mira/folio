@@ -1,5 +1,5 @@
 import { TrailingSlash } from "./ui/RouteLink";
-import { folioNavHref, pageHref } from "./core/paths";
+import { folioNavHref, normalizeBasePath, pageHref } from "./core/paths";
 import {
   useEffect,
   useLayoutEffect,
@@ -16,7 +16,6 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { normalizeBasePath } from "./core/config";
 import { FolioAppearanceProvider, useFolioAppearance } from "./ui/appearance-react";
 import { FolioHome } from "./ui/home/FolioHome";
 import { FolioHeader } from "./ui/header";
@@ -44,11 +43,7 @@ import {
 import { buildFolioArticleArchiveModel, type FolioArticleArchiveCollection } from "./core/archive-routes";
 import type { FolioArticleArchiveGroup } from "./core/article-archive";
 import type { FolioDoc, FolioConfig } from "./types";
-import type {
-  FolioAppProps,
-  FolioSlots,
-  FolioUiOptions,
-} from "./ui-types";
+import type { FolioAppProps } from "./ui-types";
 
 function DocumentPage({
   doc,
@@ -215,7 +210,8 @@ function Shell({
     customPagePaths.add(path);
   }
 
-  const current = docs.find((doc) => folioNavHref(doc.path) === folioNavHref(location.pathname));
+  const pathname = folioNavHref(location.pathname);
+  const current = docs.find((doc) => folioNavHref(doc.path) === pathname);
   const navigation = config.navigation ?? [
     { label: "文档", href: "/docs" },
     { label: "博客", href: "/blogs" },

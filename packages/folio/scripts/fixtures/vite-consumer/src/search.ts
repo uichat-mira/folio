@@ -72,6 +72,11 @@ async function run() {
   check(calls === 4 && button().textContent === "重试", "retry");
   key("Escape");
   check(!root.querySelector("[open]") && document.activeElement === trigger, "escape");
+  search.open();
+  input().dispatchEvent(new CompositionEvent("compositionstart"));
+  search.close(); // A host can close the dialog without a compositionend event.
+  key("k");
+  check(document.activeElement === input(), "shortcut after closing during IME");
   search.destroy();
   check(trigger.getAttribute("href") === "archive.html", "fallback");
   if (!__INDEX__) return;

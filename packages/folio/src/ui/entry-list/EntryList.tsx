@@ -1,18 +1,18 @@
-import { RouteLink as Link } from "../RouteLink";
-import { useInRouterContext, useHref } from "react-router-dom";
+import { useContext } from "react";
+import { TrailingSlash } from "../RouteLink";
+import { Link, useInRouterContext, useHref } from "react-router-dom";
 import { resolveEntryList, type FolioEntryListProps, type listDestination } from "../../core/entry-list";
 
 export type { FolioEntryListProps, FolioEntryTagLink, FolioListEntry, FolioListRow } from "../../core/entry-list";
 
-function EntryLink({ page = false, link, className, children, group }: {
-  page?: boolean;
+function EntryLink({ link, className, children, group }: {
   link: ReturnType<typeof listDestination>;
   className: string;
   group?: string;
   children: React.ReactNode;
 }) {
   if (!link.external && link.href.startsWith("/")) {
-    return <Link page={page} className={className} data-group={group} to={link.href}>{children}</Link>;
+    return <Link className={className} data-group={group} to={link.href}>{children}</Link>;
   }
   return <a className={className} data-group={group} href={link.href} target={link.target}
     rel={link.target === "_blank" ? "noopener noreferrer" : undefined}>{children}</a>;
@@ -24,7 +24,8 @@ function RouterCover({ src, alt }: { src: string; alt: string }) {
 
 export function FolioEntryList(props: FolioEntryListProps) {
   const router = useInRouterContext();
-  const { rows, classes, hasCovers, headingLevel: Heading } = resolveEntryList(props);
+  const trailingSlash = useContext(TrailingSlash);
+  const { rows, classes, hasCovers, headingLevel: Heading } = resolveEntryList(props, trailingSlash);
   if (!rows.length) return props.emptyMessage ? <p className="folio-collection-empty">{props.emptyMessage}</p> : null;
 
   return (
@@ -41,7 +42,7 @@ export function FolioEntryList(props: FolioEntryListProps) {
             {category && <span className="folio-entry-category">{category}</span>}
             {row.date && <time className="folio-entry-date" dateTime={row.date}>{row.date}</time>}
             <Heading className="folio-entry-title" lang={titleLang}>
-              {split ? <EntryLink page={"path" in row} className="folio-entry-link" link={link}>{row.title}</EntryLink> : row.title}
+              {split ? <EntryLink className="folio-entry-link" link={link}>{row.title}</EntryLink> : row.title}
             </Heading>
             {row.description && <p className="folio-entry-description">{row.description}</p>}
             {meta.length > 0 && <p className="folio-entry-meta">
@@ -55,7 +56,7 @@ export function FolioEntryList(props: FolioEntryListProps) {
           <span className="folio-entry-arrow" aria-hidden="true">↗</span>
         </>;
         if (split) return <div className="folio-entry" data-group={group} key={key}>{inner}</div>;
-        return <EntryLink page={"path" in row} className="folio-entry" group={group} link={link} key={key}>{inner}</EntryLink>;
+        return <EntryLink className="folio-entry" group={group} link={link} key={key}>{inner}</EntryLink>;
       })}
     </div>
   );

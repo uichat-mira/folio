@@ -52,6 +52,20 @@ test("static controller survives blocked storage, restores its scope and detache
   assert.deepEqual(root, original);
 });
 
+test("an old cleanup cannot detach a new appearance mount", t => {
+  const { root, listeners } = fixture(t);
+  const store = createFolioAppearanceStore();
+  const old = store.mount(root);
+  old();
+  const detach = store.mount(root);
+  store.setScheme("light");
+  old();
+  assert.equal(root.dataset.folioTheme, "light");
+  assert.throws(() => store.mount(root), /already mounted/);
+  detach();
+  assert.equal(listeners.size, 0);
+});
+
 test("only explicit choices persist and disabled theme is fixed light", t => {
   const writes = [];
   const { root } = fixture(t, {

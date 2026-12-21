@@ -44,7 +44,7 @@ const templates: { value: FolioHomeTemplate; name: string }[] = [
  * first client render. Static HomePage stays useful without JavaScript;
  * once FolioApp mounts, its public appearance Context owns all changes.
  */
-export function ThemeExplorerGate({ docs }: { docs: FolioDoc[] }) {
+export function ThemeExplorerGate() {
   // Do not mount the configuration panel or its iframe on phone screens.
   // A lightweight, SSR-friendly SVG illustrates this section instead.
   const [desktop, setDesktop] = useState(false);
@@ -55,10 +55,10 @@ export function ThemeExplorerGate({ docs }: { docs: FolioDoc[] }) {
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  return desktop ? <ThemeExplorer docs={docs} /> : null;
+  return desktop ? <ThemeExplorer /> : null;
 }
 
-function ThemeExplorer({ docs }: { docs: FolioDoc[] }) {
+function ThemeExplorer() {
   const { appearance, isPreviewing, preview, resetPreview } =
     useFolioAppearance();
   const siteConfig: FolioConfig = config;

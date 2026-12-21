@@ -1,4 +1,4 @@
-import { folioNavHref, pageHref } from "./paths";
+import { navigationPath, pageHref } from "./paths";
 import type {
   FolioDoc,
   FolioNavigationChild,
@@ -82,7 +82,7 @@ function resolveActiveMatch(
   if (!Array.isArray(item.activeMatch)) return prefixes;
   for (const value of item.activeMatch) {
     if (typeof value !== "string" || !value.trim()) continue;
-    const prefix = folioNavHref(value.trim());
+    const prefix = navigationPath(value.trim());
     if (seen.has(prefix)) continue;
     seen.add(prefix);
     prefixes.push(prefix);
@@ -116,12 +116,11 @@ function resolveNavigationDestination(
     return explicitHref ? { href: explicitHref } : undefined;
   }
 
-  const collectionRoot = folioNavHref(collection);
   const entries = selectFolioCollectionDocs(docs, collection);
   const first = entries.find((doc) => doc.type === "doc") ?? entries[0];
   return {
     href: explicitHref ?? formatHref(first?.path ?? collection, "route"),
-    collectionRoot,
+    collectionRoot: collection,
   };
 }
 
@@ -192,17 +191,18 @@ export function resolveFolioNavigation(
   docs: readonly FolioDoc[] = [],
   trailingSlash = false,
 ): FolioResolvedNavItem[] {
+  if (!Array.isArray(items)) return [];
+
+  // A dotted document slug can look like an asset. Only directory mode
+  // needs the distinction, and only when a dotted link is actually present.
+  let documentPaths: Set<string> | undefined;
   const formatHref: typeof pageHref = (value, kind) => {
-    if (!trailingSlash) return folioNavHref(value);
-    // Explicit links can name known documents whose slug resembles a file.
-    const path = value.split(/[?#]/, 1)[0];
-    if (!kind && path.startsWith("/") && path.includes(".") &&
-        docs.some(doc => folioNavHref(doc.path) === folioNavHref(path))) {
-      return pageHref(value, "route", trailingSlash);
+    if (trailingSlash && !kind && value.startsWith("/") && value.includes(".")) {
+      documentPaths ??= new Set(docs.map(doc => navigationPath(doc.path)));
+      if (documentPaths.has(navigationPath(value))) kind = "route";
     }
     return pageHref(value, kind, trailingSlash);
   };
-  if (!Array.isArray(items)) return [];
 
   const resolved: FolioResolvedNavItem[] = [];
   for (const item of items) {
@@ -214,7 +214,7 @@ export function resolveFolioNavigation(
     if (!destination) continue;
     const { href, collectionRoot } = destination;
 
-    const activeMatch = resolveActiveMatch(item, folioNavHref(href), collectionRoot);
+    const activeMatch = resolveActiveMatch(item, navigationPath(href), collectionRoot);
     const entries = resolveEntries(item.children, formatHref);
     if (entries.length === 0) {
       resolved.push({ kind: "link", label, href, activeMatch });
@@ -227,7 +227,7 @@ export function resolveFolioNavigation(
         ? item.panel.overviewLabel.trim()
         : `全部${label}`;
 
-    if (!entries.some((entry) => folioNavHref(entry.href) === folioNavHref(href))) {
+    if (!entries.some((entry) => entry.href === href)) {
       // The overview entry is deliberately ungrouped: it is the section root,
       // not a step in any reading task.
       entries.unshift({ label: overviewLabel, href });
@@ -293,9 +293,10 @@ export function isFolioNavItemActive(
   item: FolioResolvedNavItem,
   pathname: string,
 ): boolean {
-  const current = folioNavHref(pathname);
+  const current = navigationPath(pathname);
   const matches = (path: string) => {
-    const href = folioNavHref(path);
+    const href = navigationPath(path);
+    if (!href) return false;
     return current === href || (href !== "/" && current.startsWith(href + "/"));
   };
 

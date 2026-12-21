@@ -1,5 +1,4 @@
 import { normalizeBasePath } from "./paths";
-export { normalizeBasePath } from "./paths";
 import type { FolioConfig } from "../types";
 
 export function defineFolioConfig<T extends FolioConfig>(config: T): T {
