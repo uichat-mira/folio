@@ -6,7 +6,7 @@ It turns structured Markdown in a repository into a stable content model, Vite i
 
 ## Install
 
-Folio `0.5.0` adds optional pagination to entry lists. Install the package from the npm Registry:
+Folio `0.6.0` adds standalone publishing components and defaults to URLs without a trailing slash. Install the package from the npm Registry:
 
 ```bash
 npm install @uichat-mira/folio

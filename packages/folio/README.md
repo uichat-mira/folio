@@ -12,7 +12,7 @@ The canonical boundary list, trusted Markdown example, stylesheet caveats, stati
 
 ## Install
 
-Folio `0.5.0` adds optional pagination to entry lists. See the [release notes](https://github.com/uichat-mira/folio/releases/tag/folio-v0.5.0).
+Folio `0.6.0` adds standalone publishing components and defaults to URLs without a trailing slash. See the [release notes](https://github.com/uichat-mira/folio/releases/tag/folio-v0.6.0).
 
 ```bash
 npm install @uichat-mira/folio
