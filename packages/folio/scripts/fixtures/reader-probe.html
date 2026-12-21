@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<output>pending</output>
+<header><h1>Host</h1><button>Save</button><a href="#">Link</a></header>
+<section class="folio-scope"><div class="folio-doc-main"><h1>Reader</h1></div></section>
+<script>
+/* assets */
+const host = document.querySelector("header");
+const scope = document.querySelector("section");
+const output = document.querySelector("output");
+const sheet = document.createElement("style");
+document.head.append(sheet);
+function snapshot(element, properties) {
+  const style = getComputedStyle(element);
+  return JSON.stringify(Array.from(properties || style, key => style.getPropertyValue(key)));
+}
+function hostStyles() {
+  return [...host.children].map(el => snapshot(el)).join();
+}
+const initial = hostStyles();
+function sample(mode, preset, theme) {
+  const root = mode === "reader" ? scope : document.documentElement;
+  root.dataset.folioPreset = preset;
+  root.dataset.folioTheme = theme;
+  sheet.textContent = css[mode];
+  if (mode === "reader" && initial !== hostStyles()) throw Error("host changed");
+  const title = scope.querySelector("h1");
+  const values = snapshot(title, ["font-size", "font-family", "font-weight", "line-height", "margin-top", "color"]);
+  const brand = document.createElement("style");
+  brand.textContent = (mode === "reader" ? ".folio-scope" : ":root") +
+    " { --folio-brand-accent: #123456; --folio-ink: var(--folio-brand-accent); }";
+  document.head.append(brand);
+  if (getComputedStyle(title).color !== "rgb(18, 52, 86)") throw Error("override lost");
+  brand.remove();
+  delete root.dataset.folioPreset;
+  delete root.dataset.folioTheme;
+  return values;
+}
+try {
+  for (const preset of ["pearl", "editorial", "graphite"]) {
+    const modes = ["light", "dark"].map(theme => {
+      const full = sample("full", preset, theme);
+      const reader = sample("reader", preset, theme);
+      if (reader !== full) throw Error([preset, theme, full, reader].join(" "));
+      return reader;
+    });
+    if (modes[0] === modes[1]) throw Error(preset + " did not switch theme");
+  }
+  output.textContent = "PASS";
+} catch (error) {
+  output.textContent = error.message;
+}
+</script>

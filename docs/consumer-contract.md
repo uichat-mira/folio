@@ -388,7 +388,7 @@ This is the supported 0.1.0 mode and the mode the official site uses. The styles
 - **Dependent on load order**: the host's own `body` margin/background/text color, link color/underline, and `button`/`input` font and font size are overridden when the Folio stylesheet loads after the host stylesheet. Loading the host stylesheet after Folio's wins those declarations at equal specificity.
 - **Folio content does not inherit host variables.** `.folio-markdown` text uses `--folio-body`, headings use `--folio-font-display`, and the article keeps the Folio palette. Branding means overriding `--folio-*` tokens, not reusing host custom properties.
 
-0.1.0 does not ship an isolated `embed.css` or a scoped stylesheet entry. Treat the default stylesheet as a whole-site entry, not as an embeddable, isolated style scope.
+For embedded components in the 0.6.0 candidate, use the [scoped CSS import order and wrapper](../packages/folio/README.md#scoped-styles-for-embedded-components-060-candidate). The package generates these entries from the same ordered sources as the whole-site stylesheet. Run `npm run release:check` with `FOLIO_CHROME_BIN` pointing to a Chrome executable to compare production CSS from the installed tarball, including host isolation, both schemes, all three presets and brand overrides.
 
 ### Guidance for embedding
 

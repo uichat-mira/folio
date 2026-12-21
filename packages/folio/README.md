@@ -511,7 +511,49 @@ import "@uichat-mira/folio/styles.css";
 
 Or consume the content model and virtual manifest from an existing React application while preserving its current pages and visual system.
 
-`@uichat-mira/folio/styles.css` is a whole-site default stylesheet: it targets `:root`, `*`, `body`, `a`, and `button, input`, so it assumes Folio owns the document. Importing it into an existing branded page affects that page globally, and 0.1.0 has no scoped embed entry. The [consumer contract](https://github.com/uichat-mira/folio/blob/dev/docs/consumer-contract.md) lists the affected rules and the override guidance.
+`@uichat-mira/folio/styles.css` is a whole-site default stylesheet: it targets `:root`, `*`, `body`, `a`, and `button, input`, so it assumes Folio owns the document. Importing it into an existing branded page affects that page globally. The [consumer contract](https://github.com/uichat-mira/folio/blob/dev/docs/consumer-contract.md) lists the affected rules and the override guidance.
+
+### Scoped styles for embedded components (0.6.0 candidate)
+
+Choose either the whole-site stylesheet or scoped entries. Import tokens once, the modules you render, then your brand stylesheet. For a reader with Markdown content:
+
+```ts
+import "@uichat-mira/folio/styles/tokens.css";
+import "@uichat-mira/folio/styles/markdown.css";
+import "@uichat-mira/folio/styles/reader.css";
+import "./brand.css";
+```
+
+```html
+<section class="folio-scope" data-folio-preset="editorial" data-folio-theme="light">
+  <article class="folio-doc-main">
+    <h1>Field notes</h1>
+    <div class="folio-markdown"><p>First entry.</p></div>
+  </article>
+</section>
+```
+
+```css
+/* brand.css */
+.folio-scope {
+  --folio-brand-accent: #ac5134;
+  --folio-primary-active: #974127;
+  --folio-header-height: 0px; /* only for a reader without a sticky header */
+}
+```
+
+| Public path under `@uichat-mira/folio/styles/` | Contents |
+| --- | --- |
+| `tokens.css` | Required first. Presets, code palettes, typography and local element defaults |
+| `header.css` | Header navigation, mobile panel, popovers and search trigger |
+| `markdown.css` | Prose, code, tables, callouts and anchors |
+| `list.css` | Article entry list |
+| `reader.css` | Article and docs layout, title, share, metadata, tree, TOC and page navigation |
+| `footer.css` | Footer layouts and logos |
+
+Put the scope on a dedicated **parent** of the components. Keep host controls outside it. Set `data-folio-preset` (pearl, editorial or graphite), `data-folio-theme` (light or dark, omitted for system preference) and optional `data-folio-code-palette` on that parent. Mirror any document-level theme changes there. Host rules can still cascade into the wrapper. These entries do not include portal layouts or the search overlay.
+
+Use side-effect imports in the order above, skipping unused entries. Each public CSS file is explicitly listed in package exports and sideEffects. No JS import loads CSS automatically. Importing the whole-site stylesheet anywhere in the page reintroduces its document-wide defaults.
 
 ## Markdown compatibility rendering
 

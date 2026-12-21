@@ -36,6 +36,7 @@ import {
   aggregateStyles,
   packageRoot as defaultPackageRoot,
 } from "./build-styles.mjs";
+import { scopedStyles } from "./scoped-styles.mjs";
 import { STYLE_SOURCES } from "../styles/manifest.mjs";
 import {
   CASCADE_ORDER,
@@ -230,6 +231,19 @@ export function verifyStylesheet({
   } catch (error) {
     fail("manifest", error.message);
     return { failures, target, bytes: Buffer.byteLength(actual), sources: [] };
+  }
+  if (file === DEFAULT_OUT_FILE) {
+    const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
+    for (const [path, expected] of scopedStyles(aggregation.sources)) {
+      const output = "./dist/" + path;
+      const entry = resolve(root, output);
+      if (pkg.exports["./" + path] !== output || !pkg.sideEffects.includes(output)) {
+        fail("scoped-export", path + " must be exported and marked side-effectful");
+      }
+      if (!existsSync(entry) || readFileSync(entry, "utf8") !== expected) {
+        fail("scoped-output", path + " missing or differs from ordered sources");
+      }
+    }
   }
   if (sources.length !== new Set(sources).size) {
     fail("manifest", "styles/manifest.mjs lists a source more than once");

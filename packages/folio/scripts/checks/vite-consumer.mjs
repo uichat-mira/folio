@@ -14,6 +14,7 @@
 //   [css]            the build produced no stylesheet asset, or the asset lost
 //                    the default component rules
 import assert from "node:assert/strict";
+import { verifyScopedConsumer } from "./scoped-consumer.mjs";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
@@ -280,6 +281,9 @@ export function verifyViteConsumer({ consumerDir, fixtureDir, typescriptCli, log
   log(
     `[css]      ok  ${cssAssets.length} CSS asset(s), ${CONSUMER_CSS_SELECTORS.length} exact component/static selectors and ${CONSUMER_CSS_TOKENS.length} tokens reached the built stylesheet`,
   );
+
+  log("[css] full assets " + cssAssets.map((path) => path.slice(distDir.length + 1)).join(", "));
+  verifyScopedConsumer({ consumerDir, viteCli, full: cssAssetText, log });
 
   // Negative control: with no discoverable Markdown the build must still
   // succeed, and the marker must be gone. If the marker survives, the positive
