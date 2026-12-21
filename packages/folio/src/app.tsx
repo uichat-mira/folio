@@ -4,7 +4,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
 import {
@@ -24,10 +23,9 @@ import { resolveFolioReaderKind, shouldShowFolioPageFooter } from "./ui/page-pre
 import { FolioDocsShell } from "./docs-shell";
 import { FolioNavigationStateProvider } from "./ui/tree-nav/NavigationState";
 
-import { SearchIcon } from "./icons";
 import { FolioDocumentBody } from "./document-body";
 import { FolioArticleReader } from "./ui/article-reader";
-import { searchFolioDocs } from "./core/search";
+import { createFolioDocsSource, createFolioSearch } from "./ui/search";
 import {
   folioCollectionIndexes,
   normalizeFolioCollectionPath,
@@ -173,90 +171,6 @@ function CollectionIndex({
   );
 }
 
-function SearchOverlay({
-  docs,
-  onClose,
-}: {
-  docs: FolioDoc[];
-  onClose: () => void;
-}) {
-  const [query, setQuery] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
-  const navigate = useNavigate();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const results = useMemo(() => searchFolioDocs(docs, query), [docs, query]);
-
-  useEffect(() => inputRef.current?.focus(), []);
-  useEffect(() => setActiveIndex(0), [query]);
-
-  function openResult(index: number) {
-    const result = results[index];
-    if (!result) return;
-    navigate(href(result.path));
-    onClose();
-  }
-
-  function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
-    } else if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setActiveIndex((index) => Math.min(index + 1, Math.max(results.length - 1, 0)));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setActiveIndex((index) => Math.max(index - 1, 0));
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      openResult(activeIndex);
-    }
-  }
-
-  return (
-    <div
-      className="folio-search-overlay"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section className="folio-search-dialog" role="dialog" aria-modal="true" aria-label="搜索内容">
-        <div className="folio-search-input-wrap">
-          <SearchIcon />
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="搜索标题、正文、分组或标签..."
-            aria-label="搜索内容"
-          />
-          <button type="button" onClick={onClose}>Esc</button>
-        </div>
-        <div className="folio-search-results" role="listbox" aria-label="搜索结果">
-          {results.length ? results.map((doc, index) => (
-            <button
-              type="button"
-              role="option"
-              aria-selected={activeIndex === index}
-              className={activeIndex === index ? "active" : ""}
-              key={doc.path}
-              onMouseEnter={() => setActiveIndex(index)}
-              onClick={() => openResult(index)}
-            >
-              <strong>{doc.title}</strong>
-              <span>{doc.group}{doc.description ? " · " + doc.description : ""}</span>
-            </button>
-          )) : <p className="folio-search-empty">没有找到匹配内容</p>}
-        </div>
-        <footer className="folio-search-footer">
-          <span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span>
-        </footer>
-      </section>
-    </div>
-  );
-}
-
 function NotFound({ searchEnabled, onSearch }: { searchEnabled: boolean; onSearch: () => void }) {
   return (
     <main className="folio-not-found">
@@ -321,27 +235,28 @@ function Shell({
   );
   const showSiteFooter = footerVisible(current);
   const { effectiveScheme, setScheme } = useFolioAppearance();
-  const [searchOpen, setSearchOpen] = useState(false);
+  const search = useRef<ReturnType<typeof createFolioSearch> | null>(null);
+  const navigate = useNavigate();
+  const source = ui?.searchSource;
   useEffect(() => {
-    setSearchOpen(false);
+    if (!searchEnabled) return;
+    const instance = createFolioSearch({
+      source: source ?? createFolioDocsSource(docs),
+      onNavigate: source ? undefined : item => navigate(href(item.href)),
+    });
+    search.current = instance;
+    return () => {
+      instance.destroy();
+      search.current = null;
+    };
+  }, [searchEnabled, source, docs, navigate]);
+  useEffect(() => {
+    search.current?.close();
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
-  useEffect(() => {
-    if (!searchEnabled) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setSearchOpen(true);
-      }
-      if (event.key === "Escape") setSearchOpen(false);
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [searchEnabled]);
-
   function openSearch() {
-    setSearchOpen(true);
+    search.current?.open();
   }
 
   return (
@@ -450,8 +365,6 @@ function Shell({
           )
         ) : null}
       </div>
-
-      {searchOpen ? <SearchOverlay docs={docs} onClose={() => setSearchOpen(false)} /> : null}
     </div>
   );
 }

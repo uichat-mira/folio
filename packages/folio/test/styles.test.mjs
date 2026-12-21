@@ -408,6 +408,7 @@ test("scoped entries retain module boundaries and match every public export", ()
     reader: ".folio-docs-shell",
     markdown: ".folio-markdown h1",
     list: ".folio-entry-number",
+    search: ".folio-search-overlay",
   };
   for (const [name, sample] of Object.entries(samples)) {
     const url = import.meta.resolve("@uichat-mira/folio/styles/" + name + ".css");
@@ -417,7 +418,7 @@ test("scoped entries retain module boundaries and match every public export", ()
     postcss.parse(css).walkRules((rule) => {
       for (const selector of rule.selectors) {
         assert.match(selector, /^(?:\.folio-scope|:where\(\.folio-scope)/);
-        assert.doesNotMatch(selector, /:root|\.folio-(portal|home|hero|search-overlay)/);
+        assert.doesNotMatch(selector, /:root|\.folio-(portal|home|hero)/);
       }
     });
     for (const other of Object.values(samples)) {

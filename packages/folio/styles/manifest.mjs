@@ -34,7 +34,7 @@ export const STYLE_SOURCES = [
   "src/ui/document-body/document-body.css",
   // MarkdownView typography, code blocks, tables, Callouts, anchors, Mermaid.
   "src/ui/markdown/markdown.css",
-  // SearchOverlay shell, input, results and interaction states.
+  // Search dialog, input, results and interaction states.
   "src/ui/search/search.css",
   // Application-level fallback page (404), shared buttons and prerender shell.
   "src/ui/app/app.css",
@@ -70,4 +70,5 @@ export const STYLE_ENTRIES = {
   reader: ["content", "share", "document-body", "docs-shell", "page-nav", "doc-meta", "tree-nav", "toc"],
   markdown: ["markdown"],
   list: ["entry-list"],
+  search: ["search"],
 };

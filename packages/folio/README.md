@@ -589,10 +589,11 @@ import "./brand.css";
 | `header.css` | Header navigation, mobile panel, popovers and search trigger |
 | `markdown.css` | Prose, code, tables, callouts and anchors |
 | `list.css` | Article entry list |
+| `search.css` | Search dialog, results and pagination |
 | `reader.css` | Article and docs layout, title, share, metadata, tree, TOC and page navigation |
 | `footer.css` | Footer layouts and logos |
 
-Put the scope on a dedicated **parent** of the components. Keep host controls outside it. Set `data-folio-preset` (pearl, editorial or graphite), `data-folio-theme` (light or dark, omitted for system preference) and optional `data-folio-code-palette` on that parent. Mirror any document-level theme changes there. Host rules can still cascade into the wrapper. These entries do not include portal layouts or the search overlay.
+Put the scope on a dedicated **parent** of the components. Keep host controls outside it. Set `data-folio-preset` (pearl, editorial or graphite), `data-folio-theme` (light or dark, omitted for system preference) and optional `data-folio-code-palette` on that parent. Mirror any document-level theme changes there. Host rules can still cascade into the wrapper. Only the search entry includes the search overlay. Portal layouts stay in the whole-site stylesheet.
 
 Use side-effect imports in the order above, skipping unused entries. Each public CSS file is explicitly listed in package exports and sideEffects. No JS import loads CSS automatically. Importing the whole-site stylesheet anywhere in the page reintroduces its document-wide defaults.
 
@@ -811,3 +812,92 @@ renders standard links, so build each linked route for a static deployment.
 Use the same sliced data and navigation in the React and static renders.
 The caller still owns filtering, sorting, and route generation. This API
 does not change the article reader's previous/next navigation.
+
+## Search (0.6 candidate)
+
+FolioApp uses the existing in-memory `searchFolioDocs` by default. Set
+`ui={{ search: false }}` to disable the dialog and shortcut. No search package,
+external service or postbuild step is required. Hosts can use the same dialog
+and `createFolioDocsSource(docs)` independently of React.
+
+### Optional Pagefind engine
+
+For a site with rendered HTML, install Pagefind in the **consumer** and index
+the build directory after rendering, before deployment:
+
+```sh
+npm install -D pagefind@1.6.0
+npm run build
+npx pagefind --site dist
+```
+
+Deploy the entire output including `dist/pagefind/`. Skip generation when
+serving an existing compatible 1.6 bundle and its matching index. Pagefind reads
+HTML on disk, so a client-only app shell cannot supply article text. Give
+Chinese pages `<html lang="zh-CN">`. To restrict the index, put
+`data-pagefind-body` on each searchable article and `data-pagefind-ignore`
+on nested controls. Once using explicit bodies, pages without them are omitted.
+Index public material only. See [Pagefind indexing](https://pagefind.app/docs/indexing/).
+
+Static host with a working fallback link:
+
+```html
+<div class="folio-scope" id="library">
+  <a id="find" href="/library/archive/">搜索</a>
+</div>
+```
+
+```ts
+import { createFolioSearch, createPagefindSource } from "@uichat-mira/folio/search";
+import "@uichat-mira/folio/styles/tokens.css";
+import "@uichat-mira/folio/styles/search.css";
+
+const source = createPagefindSource({ baseUrl: "/library/" });
+const dialog = createFolioSearch({
+  root: document.getElementById("library")!,
+  trigger: document.getElementById("find")!,
+  source, limit: 8,
+});
+// For an enhanced Folio header, pass { onSearch: dialog.open } to
+// enhanceFolioHeader. On teardown call dialog.destroy() and source.destroy().
+```
+
+Use `baseUrl: "/"` at the origin root. `bundlePath` defaults to `pagefind/`
+relative to the site root and can point at a different trusted directory
+containing `pagefind.js`. Results already include the deployment prefix.
+Serve over HTTP(S). The first nonblank query imports the generated JS,
+then Pagefind loads its index and ranks hits. Only the requested page of
+result fragments is read. A failed lookup exposes retry. No implicit fallback
+to an in-memory corpus occurs.
+
+React site with the full Folio stylesheet and a stable, site-owned source:
+
+```tsx
+import { FolioApp } from "@uichat-mira/folio";
+import { createPagefindSource } from "@uichat-mira/folio/search";
+import "@uichat-mira/folio/styles.css";
+
+const searchSource = createPagefindSource({ baseUrl: "/library/" });
+// Inside the site's render function:
+<FolioApp config={config} docs={docs} basePath="/library/" ui={{ searchSource }} />
+```
+
+The built-in App source uses router navigation. Custom sources return final
+browser URLs and use normal navigation. For a standalone SPA supply
+`onNavigate(item)` to the dialog. Set `shortcut: false` when the host owns
+Ctrl/Cmd-K. Search does not change how FolioApp supplies route content.
+
+A custom `FolioSearchSource` may defer even its first import:
+
+```ts
+import type { FolioSearchSource } from "@uichat-mira/folio/search";
+const source: FolioSearchSource = async (query, { signal, limit }) => {
+  const index = await import("./my-index");
+  return { items: await index.lookup(query, { signal, limit }) };
+};
+```
+
+Return `{ items: [{ title, href, excerpt? }], next? }`. The optional
+`next(signal)` returns a promise for another page. Empty input skips the source
+unless it opts in with `suggestions: true`. The dialog ignores superseded
+responses and renders text with only literal `<mark>…</mark>` highlights.

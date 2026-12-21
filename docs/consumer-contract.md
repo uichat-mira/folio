@@ -857,3 +857,19 @@ The default Folio article route automatically shows an unobtrusive right-hand TO
 Static builds can call `renderFolioStaticToc(headings, { title })` from `@uichat-mira/folio/vite` to produce the same `nav`/`content`/nested-list structure as `FolioToc`, so custom static routes no longer need a hand-written TOC template. In `FolioDocsShell`, the desktop rail is hidden below 1100px; between 781px and 1100px the same outline is available as a sticky “本页目录” flyout, and the full mobile menu plus outline remains below 780px.
 
 Example consumer: `import { FolioToc } from "@uichat-mira/folio"; <FolioToc headings={doc.headings} />`. This is a pending PR contract, not an npm `0.1.1` promise.
+
+## Search sources (FOL-058 candidate)
+
+The public [search integration guide](../packages/folio/README.md#search-06-candidate)
+covers the framework-independent `@uichat-mira/folio/search` entry,
+`styles/search.css`, the default Core engine, custom sources and the optional
+Pagefind 1.6 engine. Consumers own the generated index and deployment URL.
+Folio neither installs Pagefind nor injects an index step by default.
+
+To exercise the candidate tarball, install Pagefind in a temporary directory
+outside the workspace and set `FOLIO_PAGEFIND_BIN` to the absolute executable
+path and `FOLIO_CHROME_BIN` to Chrome before running `npm run release:check`.
+The consumer builds both / and /library/ with `pagefind --site <output>`.
+Its browser assertions require zero Pagefind requests before a query and one
+additional fragment for each one-hit page. Without the CLI the isolated build
+and custom-source interactions still work. Without Chrome browser tests are skipped.

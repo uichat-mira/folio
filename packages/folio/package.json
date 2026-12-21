@@ -21,7 +21,8 @@
     "./dist/styles/footer.css",
     "./dist/styles/reader.css",
     "./dist/styles/markdown.css",
-    "./dist/styles/list.css"
+    "./dist/styles/list.css",
+    "./dist/styles/search.css"
   ],
   "files": [
     "dist",
@@ -38,6 +39,11 @@
       "types": "./dist/vite.d.ts",
       "import": "./dist/vite.js",
       "default": "./dist/vite.js"
+    },
+    "./search": {
+      "types": "./dist/ui/search.d.ts",
+      "import": "./dist/ui/search.js",
+      "default": "./dist/ui/search.js"
     },
     "./shell": {
       "types": "./dist/ui/shell.d.ts",
@@ -60,10 +66,11 @@
     "./styles/footer.css": "./dist/styles/footer.css",
     "./styles/reader.css": "./dist/styles/reader.css",
     "./styles/markdown.css": "./dist/styles/markdown.css",
+    "./styles/search.css": "./dist/styles/search.css",
     "./styles/list.css": "./dist/styles/list.css"
   },
   "scripts": {
-    "build": "tsup src/index.ts src/vite.ts src/ui/shell.ts src/pwa.ts src/pwa-react.tsx --format esm --dts --clean --external virtual:pwa-register/react && node scripts/copy-styles.mjs",
+    "build": "tsup src/index.ts src/vite.ts src/ui/shell.ts src/ui/search.ts src/pwa.ts src/pwa-react.tsx --format esm --dts --clean --external virtual:pwa-register/react && node scripts/copy-styles.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs",
     "styles:build": "node scripts/build-styles.mjs",

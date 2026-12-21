@@ -57,6 +57,13 @@ async function run() {
       return root;
     }
     const root = mount();
+    if (app) {
+      host.querySelector<HTMLButtonElement>(".folio-search-trigger")!.click();
+      await Promise.resolve();
+      await Promise.resolve();
+      check(document.querySelector("dialog[open] strong")?.textContent === "First", "default suggestions");
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    }
     const header = host.querySelector<HTMLButtonElement>(".folio-theme-toggle");
     check(controls.effectiveScheme === "dark" && background() === "rgb(22, 30, 28)", "saved choice");
     const initial = await diagram();
@@ -129,6 +136,18 @@ async function run() {
   });
   const result = frame.contentDocument?.querySelector("output")?.textContent;
   check(result === "PASS", result ?? "missing shell result");
+  for (const base of ["/", "/library/"]) {
+    output.textContent = "search " + base;
+    await new Promise<void>(resolve => {
+      frame.onload = () => resolve();
+      frame.src = base + "search.html";
+    });
+    const progress = frame.contentDocument!.querySelector("output")!;
+    for (let i = 0; i < 500 && progress.textContent === "pending"; i++) {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    check(progress.textContent === "PASS", "search " + progress.textContent);
+  }
   frame.setAttribute("sandbox", "allow-same-origin");
   for (const [base, width] of [["/", 390], ["/", 1280], ["/library/", 390], ["/library/", 1280]] as const) {
     output.textContent = "reader " + base + " at " + width;
@@ -186,4 +205,5 @@ async function run() {
   }
   output.textContent = "PASS";
 }
-run().catch(error => { output.textContent = String(error); });
+run().catch(error => { output.textContent = String(error); }).finally(() =>
+  fetch("/__result?" + encodeURIComponent(output.textContent ?? "missing result")));

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createFolioDocsSource, createPagefindSource } from "@uichat-mira/folio/search";
 import { searchFolioDocs } from "../dist/index.js";
 
 const docs = [
@@ -86,4 +87,21 @@ test("title exact matches rank before body-only matches", () => {
     },
   ];
   assert.equal(searchFolioDocs(mixed, "search")[0].id, "search");
+});
+
+test("public docs adapter pages in Core order and caps empty suggestions", async () => {
+  const source = createFolioDocsSource(docs);
+  const context = { limit: 1, signal: new AbortController().signal };
+  assert.equal((await source("", context)).next, undefined);
+  const first = await source("e", context);
+  const second = await first.next(context.signal);
+  assert.deepEqual([...first.items, ...second.items].map(item => item.href),
+    searchFolioDocs(docs, "e").map(doc => doc.path));
+  assert.equal(second.next, undefined);
+});
+
+test("Pagefind stays inert without a browser or installed index until a real query", async () => {
+  const source = createPagefindSource({ baseUrl: "/library/" });
+  assert.deepEqual(await source("  ", { signal: new AbortController().signal, limit: 1 }), { items: [] });
+  source.destroy();
 });

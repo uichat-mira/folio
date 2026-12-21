@@ -62,6 +62,8 @@ const required = [
   "LICENSE",
   "dist/index.js",
   "dist/index.d.ts",
+  "dist/ui/search.js",
+  "dist/ui/search.d.ts",
   "dist/ui/shell.js",
   "dist/ui/shell.d.ts",
   "dist/vite.js",
