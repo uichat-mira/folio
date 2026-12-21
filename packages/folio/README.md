@@ -757,6 +757,46 @@ Use `as="div"` when embedding inside an existing `main` landmark. It requires
 a parent React Router; its `basename` owns the deployment base path.
 Runtime previews do not rewrite already-built static HTML or `staticRoutes.home`.
 
+### Shared static and React entry lists (0.6.0 candidate)
+
+```ts
+import { renderFolioStaticEntryList, type FolioListEntry } from "@uichat-mira/folio/vite";
+
+const entries: FolioListEntry[] = [{
+  title: "An essay", titleLang: "en", href: "/essay?from=archive#part",
+  group: "letters", cover: "/covers/essay.webp",
+  meta: [
+    { label: "One", href: "/authors/one" }, " · ",
+    { label: "Two", href: "/authors/two" },
+  ],
+}];
+const html = renderFolioStaticEntryList({
+  entries, variant: "shelf", headingLevel: "h3", base: "/library/",
+  pagination: { page: 1, pageSize: 10, hrefForPage: n => "/library/?page=" + n },
+});
+```
+
+Pass the same entries to React's `FolioEntryList` or `FolioListPage` under
+a router with the matching basename. Include tokens and list CSS in a
+`.folio-scope` or use the default stylesheet. Static HTML needs no client JS.
+
+- Filter and sort before pagination. `group` emits a `data-group` marker.
+  The host can hide groups with `hidden`. Set `titleLang` on the title only.
+- For existing documents, supply `rowOptions(row, index)` returning any of
+  `meta`, `titleLang` and `group`. The zero-based index includes the page and
+  `numberOffset`. The callback does not modify the document.
+- Plain string metadata keeps the whole-row link. A linked metadata part or
+  archive tag makes the title and secondary links independent tab stops.
+  All text and attribute values are escaped. There is no raw HTML slot.
+- Entry, tag and metadata links accept site-root paths, query or fragment
+  references and HTTP(S) URLs without credentials. Use trusted image sources.
+  Supply site-root paths without the deployment prefix for links and covers.
+  Pagination callbacks return final URLs, including any deployment prefix.
+- `renderFolioStaticEntryList` accepts pagination like `FolioListPage`.
+  An out-of-range page produces no HTML. Alternatively pass an existing
+  `paginateFolioList` result's entries and offset as `entries` and `numberOffset`
+  and omit pagination to avoid slicing twice.
+
 ### Optional list pagination
 
 `FolioListPage` renders every provided entry unless its `pagination` prop is

@@ -163,6 +163,27 @@ async function run() {
       check(page.querySelector(":target")?.id === id, "jump " + id);
     }
   }
+  for (const [base, width] of [["/", 390], ["/library/", 1280]] as const) {
+    output.textContent = "list " + base;
+    frame.width = String(width);
+    await new Promise<void>(resolve => {
+      frame.onload = () => resolve();
+      frame.src = base + "list.html";
+    });
+    const page = frame.contentDocument!;
+    const row = page.querySelector<HTMLElement>('[data-group="letters"]')!;
+    row.hidden = true;
+    check(!row.offsetWidth, "hidden group still rendered");
+    row.hidden = false;
+    const authors = page.querySelectorAll<HTMLAnchorElement>(".folio-entry-meta-link");
+    check(authors.length === 2, "two authors");
+    for (const author of authors) {
+      const box = author.getClientRects()[0];
+      check(page.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === author, "covered link");
+      author.focus();
+      check(page.activeElement === author && author.tabIndex === 0, "unreachable author");
+    }
+  }
   output.textContent = "PASS";
 }
 run().catch(error => { output.textContent = String(error); });

@@ -1,3 +1,6 @@
+import { folioEscapeHtml, normalizeBase } from "./build/html";
+export { folioEscapeHtml } from "./build/html";
+import { renderFolioStaticEntryList } from "./build/static-list";
 import { articleLayout, readerBody, type FolioReaderOptions, type FolioReaderBodyOptions } from "./core/article-reader";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -133,26 +136,6 @@ export type FolioStaticBuildOptions = {
    */
   siteIndexing?: "index" | "noindex";
 };
-
-export function normalizeBase(base: string): string {
-  if (!base || base === "/") return "";
-  return `/${base.replace(/^\/+|\/+$/g, "")}`;
-}
-
-export function folioEscapeHtml(value: string): string {
-  return value.replace(
-    /[&<>"']/g,
-    (character) =>
-      ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-      })[character] ?? character,
-  );
-}
-
 
 /** Static HTML projection of the same compact byline model used by FolioDocMeta. */
 export function renderFolioStaticDocMeta(doc: FolioDoc): string {
@@ -677,39 +660,14 @@ function renderStaticEntryList(
   heading: "h2" | "h3",
   tagLinks?: ReadonlyMap<string, readonly FolioStaticArchiveTagLink[]>,
 ): string {
-  return '<div class="folio-entry-list">' + docs.map((doc, index) => {
-    const number = '<span class="folio-entry-number" aria-hidden="true">' +
-      String(index + 1).padStart(2, "0") + '</span>';
-    const tags = tagLinks?.get(doc.path) ?? [];
-    const copy =
-      '<div class="folio-entry-copy">' +
-      (doc.date ? '<time class="folio-entry-date" datetime="' + folioEscapeHtml(doc.date) + '">' +
-        folioEscapeHtml(doc.date) + '</time>' : '') +
-      (tags.length
-        ? '<' + heading + ' class="folio-entry-title"><a class="folio-entry-link" href="' +
-          folioEscapeHtml(staticRouteHref(context, doc.path)) + '">' +
-          folioEscapeHtml(doc.title) + '</a></' + heading + '>'
-        : '<' + heading + ' class="folio-entry-title">' + folioEscapeHtml(doc.title) +
-          '</' + heading + '>') +
-      (doc.description ? '<p class="folio-entry-description">' +
-        folioEscapeHtml(doc.description) + '</p>' : '') +
-      (tags.length
-        ? '<span class="folio-entry-tags">' + tags.map((tag) =>
-          '<a class="folio-entry-tag" href="' + folioEscapeHtml(tag.href) + '">' +
-          folioEscapeHtml(tag.label) + '</a>'
-        ).join("") + '</span>'
-        : '') +
-      '</div>';
-    const arrow = '<span class="folio-entry-arrow" aria-hidden="true">↗</span>';
-
-    // Archive-disabled pages keep the previous whole-row anchor unchanged.
-    if (!tags.length) {
-      return '<a class="folio-entry" href="' +
-        folioEscapeHtml(staticRouteHref(context, doc.path)) + '">' +
-        number + copy + arrow + '</a>';
-    }
-    return '<div class="folio-entry">' + number + copy + arrow + '</div>';
-  }).join("") + "</div>";
+  // Generated routes and archive tags already include the deployment base.
+  // Preserve their directory URLs while using the public list renderer.
+  return renderFolioStaticEntryList({
+    entries: docs.map(doc => ({ ...doc, path: staticRouteHref(context, doc.path) })),
+    headingLevel: heading,
+    tagLinks: tagLinks && new Map(docs.map(doc =>
+      [staticRouteHref(context, doc.path), tagLinks.get(doc.path) ?? []])),
+  });
 }
 
 function renderStaticArchiveCategoryRow(

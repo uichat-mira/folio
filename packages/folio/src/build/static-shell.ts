@@ -1,6 +1,6 @@
 import { isFolioNavItemActive, resolveFolioNavigation, type FolioResolvedNavItem } from "../core/navigation";
 import type { FolioConfig, FolioDoc, FolioFooterLink } from "../types";
-import { folioEscapeHtml as esc, normalizeBase } from "../static";
+import { folioEscapeHtml as esc, normalizeBase } from "./html";
 
 type Site = { config: FolioConfig; base?: string };
 export type FolioStaticHeaderOptions = {

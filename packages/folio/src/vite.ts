@@ -38,3 +38,8 @@ export type {
 } from "./build/vite-adapter";
 export { renderFolioStaticHeader, renderFolioStaticFooter } from "./build/static-shell";
 export type { FolioStaticHeaderOptions } from "./build/static-shell";
+export { renderFolioStaticEntryList } from "./build/static-list";
+export type { FolioStaticEntryListOptions } from "./build/static-list";
+export { paginateFolioList } from "./core/list-pagination";
+export type { FolioListPageData, FolioListPageNavigation, FolioListPaginationOptions } from "./core/list-pagination";
+export type { FolioListEntry, FolioListRow, FolioEntryMetaPart, FolioListRowOptions } from "./core/entry-list";

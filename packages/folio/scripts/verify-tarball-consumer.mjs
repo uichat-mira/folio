@@ -271,21 +271,18 @@ try {
     log,
   });
 
-  const shell = assertStep("static shell", spawnSync(process.execPath, ["shell.mjs"], {
-    cwd: viteConsumer.appDir, encoding: "utf8", timeout: 120_000,
-  }));
-  log(shell.stdout.trim());
-
-  const reader = assertStep("embedded reader", spawnSync(process.execPath, ["reader.mjs"], {
-    cwd: viteConsumer.appDir, encoding: "utf8", timeout: 30_000,
-  }));
-  log(reader.stdout.trim());
+  for (const fixture of ["shell", "reader", "list"]) {
+    const result = assertStep("static " + fixture, spawnSync(process.execPath, [fixture + ".mjs"], {
+      cwd: viteConsumer.appDir, encoding: "utf8", timeout: 120_000,
+    }));
+    log(result.stdout.trim());
+  }
 
   if (process.env.FOLIO_CHROME_BIN) {
     assertStep("appearance browser", spawnSync(process.execPath, ["appearance.mjs"], {
       cwd: viteConsumer.appDir, encoding: "utf8", timeout: 180_000,
     }));
-    log("[appearance] Chrome passed standalone and App theme lifecycle, Markdown, Mermaid, both home templates, mobile shell and script-free readers");
+    log("[appearance] Chrome passed standalone and App theme lifecycle, Markdown, Mermaid, both home templates, mobile shell, script-free readers and author link hit targets");
   }
 
   verifyStaticConsumer({

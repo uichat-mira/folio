@@ -1,3 +1,6 @@
+import { renderFolioStaticEntryList, paginateFolioList as paginateStatic } from "@uichat-mira/folio/vite";
+import { paginateFolioList as paginateReact } from "@uichat-mira/folio";
+
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
@@ -105,4 +108,79 @@ test("opt-in list pagination uses real links, with only page two containing entr
   assert.equal(renderToStaticMarkup(createElement(FolioListPagination, { page: empty })), "");
   assert.deepEqual(paginateFolioList(entries).entries, entries);
   assert.equal(paginateFolioList(entries).pageCount, 1);
+});
+
+const essay = {
+  title: "Time & Place", href: "/read?from=list&issue=2#part/",
+  cover: "/cover.jpg?size=sm", coverAlt: "Artwork", date: "2026-10-21",
+  titleLang: "en", group: "letters",
+  meta: [{ label: "Ann", href: "/authors/ann" }, " & ", { label: "Li", href: "/authors/li#bio" }],
+};
+function renderAt(base, props) {
+  return renderToStaticMarkup(createElement(MemoryRouter, { basename: base, initialEntries: [base] },
+    createElement(FolioEntryList, props)));
+}
+
+for (const base of ["/", "/library/"]) {
+  for (const variant of ["shelf", "editorial"]) {
+    test("React/static parity for independent metadata links at " + base + " " + variant, () => {
+      const props = {
+        entries: [essay, book], variant, headingLevel: "h3", numberOffset: 8,
+        tagLinks: new Map([[essay.href, [{ label: "Time", href: "/tags/time" }]]]),
+      };
+      const react = renderAt(base, props);
+      const html = renderFolioStaticEntryList({ base, ...props });
+      // Ignore React Router discovery hints and HTML serialization conventions only.
+      const snapshot = value => value.slice(value.indexOf('<div class="folio-entry-list'))
+        .replaceAll(' data-discover="true"', "").replaceAll("/>", ">").replaceAll("dateTime=", "datetime=");
+      assert.equal(snapshot(react), snapshot(html));
+      assert.match(html, /<div class="folio-entry" data-group="letters">/);
+      assert.match(html, /<h3 class="folio-entry-title" lang="en">/);
+      assert.ok(html.includes('href="' + base + 'read?from=list&amp;issue=2#part/"'));
+      assert.ok(html.includes('href="' + base + 'authors/li#bio"'));
+      assert.equal((html.match(/class="folio-entry-meta-link"/g) ?? []).length, 2);
+      assert.equal(html.includes('src="' + base + 'cover.jpg?size=sm"'), variant === "shelf");
+      assert.match(html, />09<.*Time &amp; Place.*>10<.*一起学智能体/);
+      assert.match(html, /13 篇 · 最近更新/);
+      assert.doesNotMatch(html, /<a\b(?:(?!<\/a>)[\s\S])*<a\b/);
+    });
+  }
+}
+
+test("filtered lists preserve order and page offsets for per-document overrides", () => {
+  const entries = [book, essay, { ...essay, href: "/three", title: "Third" }].filter(row => row.group === "letters");
+  const pagination = { page: 2, pageSize: 1, hrefForPage: n => "/library/?page=" + n + "#list" };
+  assert.deepEqual(paginateStatic(entries, pagination), paginateReact(entries, pagination));
+  const props = {
+    entries, pagination, numberOffset: 10,
+    rowOptions: (row, index) => ({ group: "selected", meta: ["Row " + index, { label: "Writer", href: "#writer" }] }),
+  };
+  for (const html of [
+    renderFolioStaticEntryList({ ...props, base: "/library/" }),
+    renderToStaticMarkup(createElement(MemoryRouter, { basename: "/library/", initialEntries: ["/library/"] },
+      createElement(FolioListPage, { title: "Letters", ...props }))),
+  ]) {
+    assert.match(html, /data-group="selected".*>12<.*Third.*Row 11/);
+    assert.match(html, /href="#writer"/);
+    assert.match(html, /href="\/library\/\?page=1#list" rel="prev"/);
+    assert.doesNotMatch(html, /Time &amp; Place|library\/library/);
+  }
+  assert.equal(renderFolioStaticEntryList({ entries, pagination: { ...pagination, page: 3 } }), "");
+  const empty = { entries: [], emptyMessage: "None <yet>" };
+  assert.equal(renderFolioStaticEntryList(empty), renderAt("/", empty));
+});
+
+test("static entry fields are data, never raw markup", () => {
+  const value = '"><script>alert(1)</script>';
+  const html = renderFolioStaticEntryList({ entries: [{
+    ...essay, title: value, group: value, titleLang: value, meta: [value, { label: value, href: "?q=1" }],
+  }] });
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /&quot;&gt;&lt;script&gt;/);
+  for (const href of ["javascript:alert(1)", "//bad.test", "https://user:pass@bad.test"]) {
+    const props = { entries: [{ ...essay, meta: [{ label: "Writer", href }] }] };
+    assert.throws(() => renderFolioStaticEntryList(props), /href/);
+    assert.throws(() => renderAt("/", props), /href/);
+  }
+  assert.throws(() => renderFolioStaticEntryList({ entries: [essay], headingLevel: "script" }), /heading/);
 });
