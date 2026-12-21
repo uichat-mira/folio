@@ -1,3 +1,4 @@
+export { folioStaticHref } from "./core/paths";
 export type { FolioReaderAttributes, FolioReaderBodyOptions, FolioReaderOptions } from "./core/article-reader";
 // Public `@uichat-mira/folio/vite` entry and one of the two tsup inputs.
 //

@@ -1,11 +1,8 @@
+import { folioNavHref } from "../../core/paths";
 import { Link } from "react-router-dom";
 import { resolveFolioHome, type FolioHomeModel, type FolioHomeSection } from "../../core/home";
 import { FolioEntryList } from "../entry-list";
 import type { FolioConfig, FolioDoc, FolioHomeTemplate } from "../../types";
-
-function href(path: string): string {
-  return path === "/" ? "/" : path.replace(/\/$/, "");
-}
 
 function PortalHome({ model, as: Root }: { model: FolioHomeModel; as: "main" | "div" }) {
   return (
@@ -34,7 +31,7 @@ function PortalHome({ model, as: Root }: { model: FolioHomeModel; as: "main" | "
           case "featured":
             return (
               <section className="folio-portal-featured" key={"featured-" + index}>
-                <Link className="folio-portal-feature" to={href(section.doc.path)}>
+                <Link className="folio-portal-feature" to={folioNavHref(section.doc.path)}>
                   <span className="folio-portal-feature-label">{section.label}</span>
                   <span className="folio-portal-feature-index">
                     {String(section.number).padStart(2, "0")} / {String(section.total).padStart(2, "0")}
@@ -113,7 +110,7 @@ function PortalHome({ model, as: Root }: { model: FolioHomeModel; as: "main" | "
                 <aside className="folio-portal-about">
                   <h2>{section.title}</h2>
                   <p>{section.description}</p>
-                  <Link to={href(section.doc.path)}>
+                  <Link to={folioNavHref(section.doc.path)}>
                     {section.linkLabel} <span aria-hidden="true">→</span>
                   </Link>
                 </aside>
@@ -149,7 +146,7 @@ function EditorialHome({ model, as: Root }: { model: FolioHomeModel; as: "main" 
       case "featured":
         return (
           <section className="folio-editorial-lead folio-editorial-lead--single" key={"featured-" + index}>
-            <Link className="folio-editorial-feature" to={href(section.doc.path)}>
+            <Link className="folio-editorial-feature" to={folioNavHref(section.doc.path)}>
               <span className="folio-editorial-feature-label">
                 <span aria-hidden="true">✳</span> {section.label}
               </span>
@@ -229,7 +226,7 @@ function EditorialHome({ model, as: Root }: { model: FolioHomeModel; as: "main" 
               <span className="folio-editorial-section-label">A LITTLE ABOUT</span>
               <h2>{section.title}</h2>
               <p>{section.description}</p>
-              <Link to={href(section.doc.path)}>
+              <Link to={folioNavHref(section.doc.path)}>
                 {section.linkLabel} <span aria-hidden="true">↗</span>
               </Link>
             </aside>

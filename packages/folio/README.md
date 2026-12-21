@@ -602,9 +602,12 @@ Use side-effect imports in the order above, skipping unused entries. Each public
 Render at build time with the same navigation, collection documents and
 structured footer as React. Pass a route without the deployment base.
 The returned HTML uses native links and disclosures, including on mobile.
-For a directory index such as `notes/index.html`, specify `href: "/notes/"`.
-The static header preserves explicit trailing slashes in top-level and child
-links. Current-page detection treats both spellings as the same route.
+Use either `/notes` or `/notes/` for a page.
+Static headers, footers, lists and Markdown emit directory links.
+Custom templates can call `folioStaticHref("/library/", "/notes?q=1#intro")`
+to get `/library/notes/?q=1#intro`. Pass a third argument of
+`"route"` for a dotted slug or `"asset"` for an extensionless file.
+Supply unprefixed paths. Pagination callbacks still return final URLs.
 
 ```ts
 import { renderFolioStaticHeader, renderFolioStaticFooter } from "@uichat-mira/folio/vite";

@@ -42,13 +42,13 @@ export async function checkHosts(frame: HTMLIFrameElement) {
     check(!page().querySelector("[data-folio-action]"), "unexpected enhancement");
     const list = find("main a.folio-entry");
     check(list.innerText.includes("Evening notes") && list.offsetWidth, "visible list");
-    await navigate("publication/", () => list.click());
+    await navigate("docs/publication/", () => list.click());
     article();
     await navigate("", () => find("header .folio-brand").click());
     find(".folio-static-mobile > summary").click();
     const link = find(".folio-static-mobile nav a");
     check(link.offsetWidth, "native menu");
-    await navigate("publication/", () => link.click());
+    await navigate("docs/publication/", () => link.click());
     article();
 
     stage = "enhanced static";
@@ -77,7 +77,7 @@ export async function checkHosts(frame: HTMLIFrameElement) {
     input.value = "Evening";
     input.dispatchEvent(new Event("input"));
     await until(() => page().querySelector('[role="option"]'), "search results");
-    await navigate("publication/", () => find('[role="option"]').click());
+    await navigate("docs/publication/", () => find('[role="option"]').click());
     article();
     check(find(".folio-scope").dataset.folioTheme === choice, "theme after navigation");
 

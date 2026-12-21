@@ -1,3 +1,4 @@
+import { folioNavHref, normalizeRoutePath } from "./paths";
 import type { FolioConfig, FolioDoc, FolioCollectionConfig } from "../types";
 
 export type FolioCollectionIndex = Required<Pick<FolioCollectionConfig, "path" | "title" | "description" | "emptyMessage">>;
@@ -14,7 +15,7 @@ export function normalizeFolioCollectionPath(path: string): string {
   if (!parts.length || parts.some((part) => part === "." || part === "..")) {
     throw new Error("folio collection path contains an invalid segment: " + JSON.stringify(path));
   }
-  return "/" + parts.join("/");
+  return normalizeRoutePath(path);
 }
 
 /** Recursively returns full FolioDoc data under a route, excluding its own index. */
@@ -38,7 +39,7 @@ export function folioCollectionIndexes(config: FolioConfig): FolioCollectionInde
     const title = collection.title ??
       config.navigation?.find((item) =>
         (typeof item.href === "string" &&
-          item.href.replace(/\/+$/, "") === path) ||
+          folioNavHref(item.href) === path) ||
         (typeof item.collection === "string" &&
           normalizeFolioCollectionPath(item.collection) === path),
       )?.label ??
@@ -58,7 +59,7 @@ export function assertNoFolioCollectionConflicts(
 ): void {
   const indexes = folioCollectionIndexes(config);
   for (const doc of docs) {
-    if (indexes.some((collection) => collection.path === doc.path.replace(/\/+$/, ""))) {
+    if (indexes.some((collection) => collection.path === normalizeRoutePath(doc.path))) {
       throw new Error(
         "folio collection route conflict: content " + JSON.stringify(doc.path) +
         " overlaps configured index route",

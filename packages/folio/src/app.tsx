@@ -1,3 +1,4 @@
+import { folioNavHref } from "./core/paths";
 import {
   useEffect,
   useLayoutEffect,
@@ -23,7 +24,7 @@ import { resolveFolioReaderKind, shouldShowFolioPageFooter } from "./ui/page-pre
 import { FolioDocsShell } from "./docs-shell";
 import { FolioNavigationStateProvider } from "./ui/tree-nav/NavigationState";
 
-import { FolioDocumentBody } from "./document-body";
+import { DocumentBase, FolioDocumentBody } from "./document-body";
 import { FolioArticleReader } from "./ui/article-reader";
 import { createFolioDocsSource, createFolioSearch } from "./ui/search";
 import {
@@ -35,12 +36,11 @@ import {
 } from "./core/collection-index";
 import { FolioEntryList, type FolioEntryTagLink } from "./ui/entry-list";
 import {
-  buildFolioArticleArchiveModel,
   FolioArchiveCategoryRow,
   FolioArticleArchivePage,
   FolioArticleTags,
-  type FolioArticleArchiveCollection,
 } from "./ui/article-archive";
+import { buildFolioArticleArchiveModel, type FolioArticleArchiveCollection } from "./core/archive-routes";
 import type { FolioArticleArchiveGroup } from "./core/article-archive";
 import type { FolioDoc, FolioConfig } from "./types";
 import type {
@@ -48,10 +48,6 @@ import type {
   FolioSlots,
   FolioUiOptions,
 } from "./ui-types";
-
-function href(path: string): string {
-  return path === "/" ? "/" : path.replace(/\/$/, "");
-}
 
 function DocumentPage({
   doc,
@@ -206,7 +202,7 @@ function Shell({
   const customPagePaths = new Set<string>();
   const ownedPaths = new Set([
     "/",
-    ...docs.map((doc) => href(doc.path)),
+    ...docs.map((doc) => folioNavHref(doc.path)),
     ...folioCollectionIndexes(config).map((collection) => collection.path),
     ...archive.routes.map((route) => route.path),
   ]);
@@ -218,7 +214,7 @@ function Shell({
     customPagePaths.add(path);
   }
 
-  const current = docs.find((doc) => href(doc.path) === href(location.pathname));
+  const current = docs.find((doc) => folioNavHref(doc.path) === folioNavHref(location.pathname));
   const navigation = config.navigation ?? [
     { label: "文档", href: "/docs" },
     { label: "博客", href: "/blogs" },
@@ -242,7 +238,7 @@ function Shell({
     if (!searchEnabled) return;
     const instance = createFolioSearch({
       source: source ?? createFolioDocsSource(docs),
-      onNavigate: source ? undefined : item => navigate(href(item.href)),
+      onNavigate: source ? undefined : item => navigate(folioNavHref(item.href)),
     });
     search.current = instance;
     return () => {
@@ -328,7 +324,7 @@ function Shell({
             return (
               <Route
                 key={doc.path}
-                path={href(doc.path)}
+                path={folioNavHref(doc.path)}
                 element={
                   reader === "document" ? (
                     <FolioDocsShell
@@ -379,10 +375,12 @@ export function FolioApp({
   const basename = normalizeBasePath(basePath);
 
   return (
-    <BrowserRouter basename={basename === "/" ? undefined : basename.replace(/\/$/, "")}>
+    <BrowserRouter basename={basename === "/" ? undefined : folioNavHref(basename)}>
       <FolioNavigationStateProvider>
         <FolioAppearanceProvider config={config} ui={ui}>
-          <Shell config={config} docs={docs} slots={slots} ui={ui} />
+          <DocumentBase.Provider value={basename}>
+            <Shell config={config} docs={docs} slots={slots} ui={ui} />
+          </DocumentBase.Provider>
         </FolioAppearanceProvider>
       </FolioNavigationStateProvider>
     </BrowserRouter>

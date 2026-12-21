@@ -8,7 +8,8 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { folioStaticHref } from "../../core/paths";
+import { Link, useHref, useLocation } from "react-router-dom";
 import { FolioShareButton } from "../../share";
 import { DesktopNav } from "./DesktopNav";
 import { MobileNav } from "./MobileNav";
@@ -59,6 +60,7 @@ export function FolioHeader({
   actions,
 }: FolioHeaderProps) {
   const location = useLocation();
+  const rootHref = useHref("/");
   const isHome = location.pathname === "/";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -139,7 +141,7 @@ export function FolioHeader({
     <header className={"folio-header" + (isHome ? "" : " folio-header--interior")}>
       <div className="folio-header__wrap">
         <Link to="/" className="folio-brand">
-          {brand ?? <>{config.logo ? <img src={config.logo} alt="" /> : null}<span>{config.title}</span></>}
+          {brand ?? <>{config.logo ? <img src={folioStaticHref(rootHref, config.logo, "asset")} alt="" /> : null}<span>{config.title}</span></>}
         </Link>
 
         {/* Navigation and utility actions are one right-hand cluster. The nav

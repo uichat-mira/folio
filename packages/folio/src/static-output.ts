@@ -5,6 +5,7 @@ import {
   realpathSync,
   writeFileSync,
 } from "node:fs";
+import { normalizeRoutePath } from "./core/paths";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 
 // The static writer owns the single "route -> file" safety invariant: every
@@ -22,11 +23,6 @@ export type FolioStaticOutputRoute = {
   path: string;
   title: string;
 };
-
-export function normalizeStaticRoute(path: string): string {
-  const normalized = `/${path}`.replace(/\/{2,}/g, "/");
-  return normalized.length > 1 ? normalized.replace(/\/+$/, "") : normalized;
-}
 
 function routePathError(path: string, outDir: string, reason: string): Error {
   return new Error(
@@ -183,7 +179,7 @@ export function writeFolioStaticOutputs<T extends FolioStaticOutputRoute>(
   // overwrite the first page when two paths normalized to the same key.
   const seen = new Map<string, T>();
   const normalizedRoutes = routes.map((route) => {
-    const path = normalizeStaticRoute(route.path);
+    const path = normalizeRoutePath(route.path);
     const previous = seen.get(path);
     if (previous) {
       throw new Error(

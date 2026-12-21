@@ -1,3 +1,4 @@
+import { folioNavHref, staticPath } from "./paths";
 import type {
   FolioDoc,
   FolioNavigationChild,
@@ -65,15 +66,6 @@ export type FolioNavMenuItem = {
 
 export type FolioResolvedNavItem = FolioNavLinkItem | FolioNavMenuItem;
 
-/**
- * Normalize a document path for comparison and for `Link to=`. The root keeps
- * its trailing slash because `fol.io/` and `fol.io` are the same route.
- */
-export function folioNavHref(path: string): string {
-  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(path)) return path;
-  return path === "/" ? "/" : path.replace(/\/$/, "");
-}
-
 /** Normalize configured extra match prefixes, dropping blanks and duplicates. */
 function resolveActiveMatch(
   item: FolioNavigationItem,
@@ -109,11 +101,11 @@ function resolveActiveMatch(
 function resolveNavigationDestination(
   item: FolioNavigationItem,
   docs: readonly FolioDoc[],
-  explicitLink: (path: string) => string,
+  formatHref: typeof staticPath,
 ): { href: string; collectionRoot?: string } | undefined {
   const explicitHref =
     typeof item.href === "string" && item.href.trim()
-      ? explicitLink(item.href.trim())
+      ? formatHref(item.href.trim())
       : undefined;
   const collection =
     typeof item.collection === "string" && item.collection.trim()
@@ -128,14 +120,14 @@ function resolveNavigationDestination(
   const entries = selectFolioCollectionDocs(docs, collection);
   const first = entries.find((doc) => doc.type === "doc") ?? entries[0];
   return {
-    href: explicitHref ?? folioNavHref(first?.path ?? collection),
+    href: explicitHref ?? formatHref(first?.path ?? collection, "route"),
     collectionRoot,
   };
 }
 
 function resolveEntries(
   children: readonly FolioNavigationChild[] | undefined,
-  explicitLink: (path: string) => string,
+  formatHref: typeof staticPath,
 ): FolioNavMenuEntry[] {
   if (!Array.isArray(children)) return [];
 
@@ -149,7 +141,7 @@ function resolveEntries(
     if (!label || !href) continue;
     entries.push({
       label,
-      href: explicitLink(href),
+      href: formatHref(href),
       icon: typeof child.icon === "string" && child.icon ? child.icon : undefined,
       description:
         typeof child.description === "string" && child.description.trim()
@@ -198,16 +190,17 @@ function resolvePanel(
 export function resolveFolioNavigation(
   items: readonly FolioNavigationItem[] | undefined,
   docs: readonly FolioDoc[] = [],
+  target: "router" | "static" = "router",
 ): FolioResolvedNavItem[] {
-  return resolveHeaderNavigation(items, docs, folioNavHref);
-}
-
-// Keep static directory URLs intact. Use normalized keys only for comparisons.
-export function resolveHeaderNavigation(
-  items: readonly FolioNavigationItem[] | undefined,
-  docs: readonly FolioDoc[],
-  explicitLink: (path: string) => string,
-): FolioResolvedNavItem[] {
+  const formatHref: typeof staticPath = target === "router" ? folioNavHref : (value, kind) => {
+    // Explicit links can name known documents whose slug resembles a file.
+    const path = value.split(/[?#]/, 1)[0];
+    if (!kind && path.startsWith("/") && path.includes(".") &&
+        docs.some(doc => folioNavHref(doc.path) === folioNavHref(path))) {
+      return staticPath(value, "route");
+    }
+    return staticPath(value, kind);
+  };
   if (!Array.isArray(items)) return [];
 
   const resolved: FolioResolvedNavItem[] = [];
@@ -216,12 +209,12 @@ export function resolveHeaderNavigation(
     const label = item.label.trim();
     if (!label) continue;
 
-    const destination = resolveNavigationDestination(item, docs, explicitLink);
+    const destination = resolveNavigationDestination(item, docs, formatHref);
     if (!destination) continue;
     const { href, collectionRoot } = destination;
 
     const activeMatch = resolveActiveMatch(item, folioNavHref(href), collectionRoot);
-    const entries = resolveEntries(item.children, explicitLink);
+    const entries = resolveEntries(item.children, formatHref);
     if (entries.length === 0) {
       resolved.push({ kind: "link", label, href, activeMatch });
       continue;

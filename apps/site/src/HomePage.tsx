@@ -1,10 +1,10 @@
-import type { FolioDoc } from "@uichat-mira/folio";
+import { folioNavHref, type FolioDoc } from "@uichat-mira/folio";
 import { Link, useLocation } from "react-router-dom";
 import { ThemeExplorerGate, ThemePreviewHome } from "./ThemeExplorer";
 import { DesignMobileMotion } from "./DesignMobileMotion";
 import { ClosingSignal } from "./ClosingSignal";
 
-type HomePageProps = { docs: FolioDoc[] };
+type HomePageProps = { docs: FolioDoc[]; routeHref?: (path: string) => string };
 
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return (
@@ -38,7 +38,7 @@ const publishSteps = [
   { number: "05", title: "构建发布", detail: "确定性产物，进入门户" },
 ] as const;
 
-export function HomePage({ docs }: HomePageProps) {
+export function HomePage({ docs, routeHref = folioNavHref }: HomePageProps) {
   const location = useLocation();
   // This URL remains the normal Folio homepage for all other visitors.
   // The query mode is used only inside the Design panel's real phone iframe.
@@ -58,10 +58,10 @@ export function HomePage({ docs }: HomePageProps) {
               在构建时完成组织、渲染与静态发布。从一个产品页面，到整个组织的信息世界。
             </p>
             <div className="portal-hero__actions">
-              <Link className="portal-button portal-button--primary" to="/about">
+              <Link className="portal-button portal-button--primary" to={routeHref("/about")}>
                 认识 Folio <Arrow />
               </Link>
-              <Link className="portal-button portal-button--outline" to="/guide/getting-started">
+              <Link className="portal-button portal-button--outline" to={routeHref("/guide/getting-started")}>
                 快速开始 <Arrow diagonal />
               </Link>
             </div>
@@ -121,7 +121,7 @@ export function HomePage({ docs }: HomePageProps) {
           </div>
           <div className="portal-modes">
             {portalModes.map((mode) => (
-              <Link className={"portal-mode portal-mode--" + mode.variant} to={mode.href} key={mode.number}>
+              <Link className={"portal-mode portal-mode--" + mode.variant} to={routeHref(mode.href)} key={mode.number}>
                 <div className="portal-mode__top"><span>{mode.number}</span><Arrow diagonal /></div>
                 <div className={"portal-mode__figure portal-mode__figure--" + mode.variant} aria-hidden="true">
                   <span className="portal-mode__figure-line" />
@@ -152,7 +152,7 @@ export function HomePage({ docs }: HomePageProps) {
               <div><code>resolveFolioHome()</code><span>从真实内容解析首页模型</span></div>
               <div><code>slots.home</code><span>组合专属门户界面</span></div>
             </div>
-            <Link className="portal-text-link" to="/guide/configuration">
+            <Link className="portal-text-link" to={routeHref("/guide/configuration")}>
               查看当前配置能力 <Arrow />
             </Link>
           </div>
@@ -176,7 +176,7 @@ export function HomePage({ docs }: HomePageProps) {
             <div className="portal-config__foot">
               <span className="portal-config__check" aria-hidden="true">✓</span>
               <span>已有 API · 首页组合能力仍在扩展</span>
-              <Link to="/guide/organizing-content" aria-label="查看内容组织实践"><Arrow diagonal /></Link>
+              <Link to={routeHref("/guide/organizing-content")} aria-label="查看内容组织实践"><Arrow diagonal /></Link>
             </div>
           </div>
         </div>
@@ -274,7 +274,7 @@ export function HomePage({ docs }: HomePageProps) {
               <div>
                 <h3>为自己的内容，构建自己的表达</h3>
                 <p>从内置模型开始，也可以通过公开 API 和 React 组合出独特的站点。</p>
-                <Link to="/guide/runtime-composition" className="portal-audience__link">探索组合能力 <Arrow /></Link>
+                <Link to={routeHref("/guide/runtime-composition")} className="portal-audience__link">探索组合能力 <Arrow /></Link>
               </div>
             </article>
           </div>
@@ -289,7 +289,7 @@ export function HomePage({ docs }: HomePageProps) {
             <h2 id="portal-closing-title">故事值得被记录。<br /><em>也值得被看见。</em></h2>
           </div>
           <div className="portal-closing__actions">
-            <Link className="portal-button portal-button--light" to="/guide/getting-started">开始使用 Folio <Arrow /></Link>
+            <Link className="portal-button portal-button--light" to={routeHref("/guide/getting-started")}>开始使用 Folio <Arrow /></Link>
             <a className="portal-button portal-button--ghost" href="https://github.com/uichat-mira/folio" target="_blank" rel="noopener noreferrer">GitHub 源码 <Arrow diagonal /></a>
           </div>
         </div>

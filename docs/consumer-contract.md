@@ -504,7 +504,7 @@ The official `apps/site` uses this mode: its static document pages contain the a
 
 ### Trailing slashes
 
-Static links are directory URLs with a trailing slash (`/docs/guide/intro/`) because they point at generated `index.html` files. React Router links omit the trailing slash (`/docs/guide/intro`). GitHub Pages answers the no-slash request with a `301` to the slash form, so both link shapes resolve. This is a representation difference between directory indexes and SPA routes, not a defect.
+Static page links target generated directory indexes directly. Both /docs/intro and /docs/intro/ emit /docs/intro/ under the deployment base. React Router owns its basename and uses slashless route keys. Never depend on a host redirect or a SPA fallback. Use folioStaticHref(base, path) for native links in custom templates. Root-relative filenames keep their extension. For dotted page slugs pass "route", for extensionless assets pass "asset". Relative URLs, fragments, query-only links and external URLs remain author-owned. Use staticBase for standalone Markdown rendering. Caller-supplied HTML is untouched.
 
 ### Heading anchors and TOC
 
@@ -885,7 +885,7 @@ the same manifest version does not add them.
 | Concern | Static publication | React portal |
 | --- | --- | --- |
 | Page ownership | Compose the static header, entry list, article reader and footer from `@uichat-mira/folio/vite` at build time. Put the reader inside one host main. | Keep the built-in document routes. Add consumer pages via `slots.pages` and use `FolioEntryList` and `FolioArticleReader` from the package root. |
-| Routing | Give the build its deployment base and pass site-relative links. Preserve a directory link's trailing slash in configured navigation. | Set `basePath` once from Vite's base. Use route paths without this prefix and configure the host's SPA fallback for direct requests. |
+| Routing | Give the build its deployment base and pass site-relative links. Folio formats directory links automatically. | Set `basePath` once from Vite's base. Use route paths without this prefix and configure the host's SPA fallback for direct requests. |
 | Reading | Use `as: "article"` and `bodyAttributes` to mark extractable prose separately from credits and recommendations. | Use `as="article"` inside an existing main. Keep the default reader element when it owns the landmark. |
 | Presentation | Wrap in `.folio-scope`, import tokens first, then just the required component styles. | Retain the aggregate sheet for an application that owns the page. |
 | Interaction | Import appearance and header enhancement from the public `/shell` entry and search from `/search`. Keep a real link for no-script navigation. | Keep the existing app controls. A custom search source can opt into the same dialog. |

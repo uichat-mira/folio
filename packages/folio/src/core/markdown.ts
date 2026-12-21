@@ -2,8 +2,11 @@ import { marked } from "marked";
 import hljs from "highlight.js/lib/common";
 import { slugify } from "./content";
 import { createHeadingIdAllocator } from "./heading-ids";
+import { folioStaticHref } from "./paths";
 
 export type FolioMarkdownRenderOptions = {
+  /** Resolve site-root links and images when emitting standalone HTML. */
+  staticBase?: string;
   removeH1?: boolean;
   headingAnchors?: boolean;
 };
@@ -165,6 +168,13 @@ export function renderFolioMarkdown(
   const prepared = restoreFencedCode(blockSource);
 
   const renderer = new marked.Renderer();
+  const base = options.staticBase;
+  if (base !== undefined) {
+    const link = renderer.link.bind(renderer);
+    const image = renderer.image.bind(renderer);
+    renderer.link = token => link({ ...token, href: folioStaticHref(base, token.href) });
+    renderer.image = token => image({ ...token, href: folioStaticHref(base, token.href, "asset") });
+  }
   // Tables keep their semantics but scroll inside the reading column: their
   // min-content width comes from unbreakable inline code, so without a scroll
   // container a wide table expands the whole document on narrow screens.

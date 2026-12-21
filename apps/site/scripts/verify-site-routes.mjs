@@ -62,11 +62,11 @@ assert.doesNotMatch(article, /folio-doc-toolbar|folio-eyebrow/);
 assert.doesNotMatch(about, /folio-doc-toolbar|folio-prerender__eyebrow/);
 assert.match(category, /folio-archive-page/);
 assert.match(category, /folio-entry-list/);
-assert.match(category, /href="[^"]*\/blogs\/content-stays-in-git"/);
-assert.match(category, /href="[^"]*\/blogs\/one-markdown-many-surfaces"/);
+assert.match(category, /href="[^"]*\/blogs\/content-stays-in-git\/"/);
+assert.match(category, /href="[^"]*\/blogs\/one-markdown-many-surfaces\/"/);
 assert.match(tag, /folio-archive-page/);
-assert.match(tag, /href="[^"]*\/blogs\/why-folio"/);
-assert.match(tag, /href="[^"]*\/blogs\/content-stays-in-git"/);
+assert.match(tag, /href="[^"]*\/blogs\/why-folio\/"/);
+assert.match(tag, /href="[^"]*\/blogs\/content-stays-in-git\/"/);
 assert.match(sitemap, /\/blogs\/category\//);
 assert.match(sitemap, /\/blogs\/tag\//);
 assert.match(notFound, /noindex,nofollow/);
@@ -98,7 +98,9 @@ for(const file of htmlFiles) {
     const inner = href.slice(basePath.length).split(/[?#]/,1)[0];
     if(!inner || inner.includes("..")) continue;
     const path = join(dist,decodeURIComponent(inner));
-    if(!existsSync(path) && !existsSync(join(path,"index.html")) && !existsSync(path+".html")) {
+    if(existsSync(join(path,"index.html")) && !inner.endsWith("/")) {
+      broken.push(relative(dist,file)+" -> missing directory slash "+href);
+    } else if(!existsSync(path) && !existsSync(join(path,"index.html")) && !existsSync(path+".html")) {
       broken.push(relative(dist,file)+" -> "+href);
     }
   }

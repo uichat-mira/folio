@@ -7,7 +7,6 @@ import config from "../folio.config";
 import { HomePage } from "./HomePage";
 import { HeaderVersionPopover } from "./HeaderVersionPopover";
 import { DesignReferenceEnhancement } from "./DesignReferenceEnhancement";
-import { withFolioBaseLinks } from "./content-links";
 import "./site.css";
 import "./home.css";
 import "./closing-signal.css";
@@ -15,10 +14,7 @@ import "./legacy-claude-visual.css";
 import "./design-reference.css";
 
 const basePath = import.meta.env.BASE_URL;
-const content = (docs as FolioDoc[]).map((doc) => ({
-  ...doc,
-  body: withFolioBaseLinks(doc.body, basePath),
-}));
+const content = docs as FolioDoc[];
 
 const articleFooter = (
   <aside className="site-article-proof">

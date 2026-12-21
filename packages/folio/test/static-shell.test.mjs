@@ -63,11 +63,12 @@ for (const base of ["/", "/folio/"]) {
     // The static summary is a native toggle. Check destinations per viewport.
     for (const label of ["主导航", "移动端主导航"]) {
       const nav = html => html.split('aria-label="' + label + '"')[1].split("</nav>")[0];
-      const expected = hrefs(nav(react));
+      const expected = hrefs(nav(react)).map(href =>
+        href.startsWith(base) && !href.endsWith("/") ? href + "/" : href);
       assert.deepEqual([...new Set(hrefs(nav(header)))], [...new Set(expected)]);
-      assert.ok(hrefs(nav(header)).includes(base + "works"));
+      assert.ok(hrefs(nav(header)).includes(base + "works/"));
     }
-    assert.ok(hrefs(header).includes(base + "docs/first"));
+    assert.ok(hrefs(header).includes(base + "docs/first/"));
     assert.ok(hrefs(header).includes("https://example.org/sub/"));
     for (const html of [react, header]) {
       assert.equal((html.match(/aria-current="page"/g) ?? []).length, 2);

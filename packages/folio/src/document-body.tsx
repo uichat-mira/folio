@@ -1,8 +1,10 @@
 import { readerBody, type FolioReaderBodyOptions } from "./core/article-reader";
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { FolioMarkdown } from "./markdown-react";
 import { FolioDocMeta } from "./ui/doc-meta";
 import type { FolioDoc } from "./types";
+
+export const DocumentBase = createContext<string | undefined>(undefined);
 
 /**
  * Shared reading content; outer shells own navigation and footers.
@@ -18,9 +20,10 @@ export function FolioDocumentBody({
   children?: ReactNode;
   metadata?: ReactNode;
 }) {
+  const staticBase = useContext(DocumentBase);
   const { bodyAs: Body, attributes } = readerBody(options);
   const content = children == null
-    ? <FolioMarkdown as={Body} {...attributes} source={doc.body} options={{ removeH1: true }} />
+    ? <FolioMarkdown as={Body} {...attributes} source={doc.body} options={{ removeH1: true, staticBase }} />
     : options.bodyAs || options.bodyAttributes
       ? <Body className="folio-markdown" {...attributes}>{children}</Body>
       : children;

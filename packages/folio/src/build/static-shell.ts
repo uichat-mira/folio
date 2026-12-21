@@ -1,6 +1,7 @@
-import { isFolioNavItemActive, folioNavHref, resolveHeaderNavigation, type FolioResolvedNavItem } from "../core/navigation";
+import { isFolioNavItemActive, resolveFolioNavigation, type FolioResolvedNavItem } from "../core/navigation";
 import type { FolioConfig, FolioDoc, FolioFooterLink } from "../types";
-import { folioEscapeHtml as esc, normalizeBase } from "./html";
+import { folioEscapeHtml as esc } from "./html";
+import { folioStaticHref, folioNavHref, withDeploymentBase } from "../core/paths";
 
 type Site = { config: FolioConfig; base?: string };
 export type FolioStaticHeaderOptions = {
@@ -12,16 +13,16 @@ export type FolioStaticHeaderOptions = {
 };
 
 function urls(base: string) {
-  const prefix = normalizeBase(base);
-  return (path: string) => esc(path.startsWith("/") && !path.startsWith("//") ? prefix + path : path);
+  return (path: string, kind?: "asset") => esc(folioStaticHref(base, path, kind));
 }
 
-function navItem(item: FolioResolvedNavItem, path: string, url: ReturnType<typeof urls>, mobile: boolean) {
+function navItem(item: FolioResolvedNavItem, path: string, base: string, mobile: boolean) {
+  const hrefFor = (path: string) => esc(withDeploymentBase(base, path));
   const active = isFolioNavItemActive(item, path);
   const current = active ? ' aria-current="page"' : "";
   const label = esc(item.label);
   if (item.kind === "link") {
-    return `<a href="${url(item.href)}"${active ? ' class="active"' : ""}${current}>${label}</a>`;
+    return `<a href="${hrefFor(item.href)}"${active ? ' class="active"' : ""}${current}>${label}</a>`;
   }
   const name = mobile ? "folio-mobile-group" : "folio-nav-menu";
   const groups = item.groups.map(group => {
@@ -31,7 +32,7 @@ function navItem(item: FolioResolvedNavItem, path: string, url: ReturnType<typeo
     const links = entries.map(entry => {
       const text = esc(entry.label);
       const description = entry.description ? `<small>${esc(entry.description)}</small>` : "";
-      const href = url(entry.href);
+      const href = hrefFor(entry.href);
       return mobile
         ? `<a href="${href}"><span>${text}</span>${description}</a>`
         : `<a class="folio-nav-menu__entry" href="${href}"><span class="folio-nav-menu__copy"><strong>${text}</strong>${description}</span></a>`;
@@ -43,7 +44,7 @@ function navItem(item: FolioResolvedNavItem, path: string, url: ReturnType<typeo
   const { eyebrow, title, description } = item.panel;
   const panel = mobile ? `<div class="folio-mobile-group__inner">${groups}</div>`
     : `<div class="folio-nav-menu__head">${eyebrow ? `<span class="folio-nav-menu__eyebrow">${esc(eyebrow)}</span>` : ""}
-        <a href="${url(item.href)}">${esc(title)}</a>${description ? `<p>${esc(description)}</p>` : ""}</div>
+        <a href="${hrefFor(item.href)}">${esc(title)}</a>${description ? `<p>${esc(description)}</p>` : ""}</div>
       <div class="folio-nav-menu__entries">${groups}</div>`;
   return `<details class="${name}" data-folio-menu>
     <summary class="${name}__trigger${active ? " active" : ""}"${current}>${label}</summary>
@@ -56,11 +57,11 @@ export function renderFolioStaticHeader(
   { pathname = "/", brandHtml, actionsHtml }: FolioStaticHeaderOptions = {},
 ): string {
   const url = urls(base);
-  const items = resolveHeaderNavigation(config.navigation, docs, href => href);
-  const brand = brandHtml ?? (config.logo ? `<img src="${url(config.logo)}" alt="">` : "") + `<span>${esc(config.title)}</span>`;
+  const items = resolveFolioNavigation(config.navigation, docs, "static");
+  const brand = brandHtml ?? (config.logo ? `<img src="${url(config.logo, "asset")}" alt="">` : "") + `<span>${esc(config.title)}</span>`;
   const github = config.github ? `<a href="${url(config.github)}">GitHub</a>` : "";
-  const desktop = items.map(item => `<li>${navItem(item, pathname, url, false)}</li>`).join("");
-  const mobile = items.map(item => navItem(item, pathname, url, true)).join("");
+  const desktop = items.map(item => `<li>${navItem(item, pathname, base, false)}</li>`).join("");
+  const mobile = items.map(item => navItem(item, pathname, base, true)).join("");
   return `<header class="folio-header${pathname === "/" ? "" : " folio-header--interior"}" data-folio-header>
     <div class="folio-header__wrap">
       <a href="${url("/")}" class="folio-brand">${brand}</a>
@@ -93,7 +94,7 @@ export function renderFolioStaticFooter({ config, base = "/" }: Site): string {
     const name = brand.name ?? config.title;
     const { logo } = brand;
     const image = (src: string, variant: string) =>
-      `<img src="${url(src)}" alt="${esc(logo?.alt ?? name)}" class="folio-footer__logo${variant}" loading="lazy">`;
+      `<img src="${url(src, "asset")}" alt="${esc(logo?.alt ?? name)}" class="folio-footer__logo${variant}" loading="lazy">`;
     const mark = logo ? image(logo.src, logo.darkSrc ? " folio-footer__logo--light" : "") +
       (logo.darkSrc ? image(logo.darkSrc, " folio-footer__logo--dark") : "")
       : `<span class="folio-footer__brand-text">${esc(name)}</span>`;

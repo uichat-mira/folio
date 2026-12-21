@@ -17,7 +17,7 @@ import {
   type FolioStaticBuildOptions,
   type FolioStaticHomeOverride,
 } from "../static";
-import { normalizeStaticRoute } from "../static-output";
+import { normalizeRoutePath } from "../core/paths";
 import type { FolioDoc, FolioConfig } from "../types";
 
 const VIRTUAL_ID = "virtual:folio/content";
@@ -67,7 +67,7 @@ function readManifest(
         gitDates,
       );
       const path = options.route?.(sourcePath, doc) ?? doc.path;
-      return { ...doc, path: normalizeStaticRoute(path) };
+      return { ...doc, path: normalizeRoutePath(path) };
     })
     .filter((doc): doc is FolioDoc => Boolean(doc))
     .sort(compareFolioDocs);

@@ -1,12 +1,21 @@
 import {
   assertNoFolioCollectionConflicts,
+  buildFolioArticleArchiveModel,
+  folioArticleArchiveRoutePath,
+  type FolioArticleArchiveModel,
+  type FolioEntryTagLink,
   folioCollectionIndexes,
+  folioNavHref,
   renderFolioMarkdown,
   selectFolioCollectionDocs,
   type FolioDoc,
+  type FolioCollectionIndex,
+  type FolioArticleArchiveGroup,
 } from "@uichat-mira/folio";
 import {
   folioEscapeHtml,
+  folioStaticHref,
+  renderFolioStaticEntryList,
   renderFolioStaticPageNav,
   renderFolioStaticDocumentBody,
   renderFolioStaticTreeNav,
@@ -14,105 +23,22 @@ import {
   type FolioStaticBuildContext,
   type FolioStaticRoute,
 } from "@uichat-mira/folio/vite";
-import { withFolioBaseLinks } from "./content-links";
-import {
-  buildSiteArchiveModel,
-  siteArchiveDescription,
-  siteArchivePath,
-  type SiteArchiveModel,
-  type SiteArchiveTagLink,
-} from "./archive";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { HomePage } from "./HomePage";
 
-function href(base: string, path: string): string {
-  const prefix = base === "/" ? "/" : base.replace(/\/+$/, "") + "/";
-  const route = path.startsWith("/") ? path.slice(1) : path;
-  return prefix + route;
-}
-
 function markdown(doc: FolioDoc, base: string): string {
-  return renderFolioMarkdown(withFolioBaseLinks(doc.body, base), { removeH1: true });
+  return renderFolioMarkdown(doc.body, { removeH1: true, staticBase: base });
 }
 
 function renderEntryList(
   context: FolioStaticBuildContext,
   docs: FolioDoc[],
   heading: "h2" | "h3",
-  tagLinks?: ReadonlyMap<string, readonly SiteArchiveTagLink[]>,
+  tagLinks?: ReadonlyMap<string, readonly FolioEntryTagLink[]>,
 ): string {
-  return (
-    '<div class="folio-entry-list">' +
-    docs
-      .map((doc, index) => {
-        const tags = tagLinks?.get(doc.path) ?? [];
-        const number =
-          '<span class="folio-entry-number" aria-hidden="true">' +
-          String(index + 1).padStart(2, "0") +
-          "</span>";
-        const copy =
-          '<div class="folio-entry-copy">' +
-          (doc.date
-            ? '<time class="folio-entry-date" datetime="' +
-              folioEscapeHtml(doc.date) +
-              '">' +
-              folioEscapeHtml(doc.date) +
-              "</time>"
-            : "") +
-          (tags.length
-            ? "<" +
-              heading +
-              ' class="folio-entry-title"><a class="folio-entry-link" href="' +
-              folioEscapeHtml(href(context.base, doc.path)) +
-              '">' +
-              folioEscapeHtml(doc.title) +
-              "</a></" +
-              heading +
-              ">"
-            : "<" +
-              heading +
-              ' class="folio-entry-title">' +
-              folioEscapeHtml(doc.title) +
-              "</" +
-              heading +
-              ">") +
-          (doc.description
-            ? '<p class="folio-entry-description">' + folioEscapeHtml(doc.description) + "</p>"
-            : "") +
-          (tags.length
-            ? '<span class="folio-entry-tags">' +
-              tags
-                .map(
-                  (tag) =>
-                    '<a class="folio-entry-tag" href="' +
-                    folioEscapeHtml(tag.href) +
-                    '">' +
-                    folioEscapeHtml(tag.label) +
-                    "</a>",
-                )
-                .join("") +
-              "</span>"
-            : "") +
-          "</div>";
-        const arrow = '<span class="folio-entry-arrow" aria-hidden="true">↗</span>';
-        if (!tags.length) {
-          return (
-            '<a class="folio-entry" href="' +
-            folioEscapeHtml(href(context.base, doc.path)) +
-            '">' +
-            number +
-            copy +
-            arrow +
-            "</a>"
-          );
-        }
-        return '<div class="folio-entry">' + number + copy + arrow + "</div>";
-      })
-      .join("") +
-    "</div>"
-  );
+  return renderFolioStaticEntryList({ base: context.base, entries: docs, headingLevel: heading, tagLinks });
 }
 
 function renderDoc(context: FolioStaticBuildContext, doc: FolioDoc): string {
@@ -127,7 +53,7 @@ function renderDoc(context: FolioStaticBuildContext, doc: FolioDoc): string {
 function renderArticle(
   context: FolioStaticBuildContext,
   doc: FolioDoc,
-  archive: SiteArchiveModel,
+  archive: FolioArticleArchiveModel,
 ): string {
   const tagLinks = archive.tagsByDoc.get(doc.path) ?? [];
   const tags = tagLinks.length
@@ -137,7 +63,7 @@ function renderArticle(
         .map(
           (link) =>
             '<a class="folio-article-tag" href="' +
-            folioEscapeHtml(link.href) +
+            folioEscapeHtml(folioStaticHref(context.base, link.href, "route")) +
             '">' +
             folioEscapeHtml(link.label) +
             "</a>",
@@ -173,19 +99,19 @@ function renderGeneric(context: FolioStaticBuildContext, doc: FolioDoc): string 
 // two separately handwritten home implementations previously made the static
 // index.html stale after a client redesign.
 function renderHome(context: FolioStaticBuildContext): string {
-  const basename = context.base === "/" ? undefined : context.base.replace(/[/]$/, "");
+  const basename = context.base === "/" ? undefined : folioNavHref(context.base);
   return renderToStaticMarkup(
     createElement(
       MemoryRouter,
-      { basename, initialEntries: [href(context.base, "/")] },
-      createElement(HomePage, { docs: context.docs }),
+      { basename, initialEntries: [folioStaticHref(context.base, "/")] },
+      createElement(HomePage, { docs: context.docs, routeHref: path => folioStaticHref("/", path, "route") }),
     ),
   );
 }
 
 function renderCategoryRow(
   context: FolioStaticBuildContext,
-  archive: SiteArchiveModel,
+  archive: FolioArticleArchiveModel,
   collectionPath: string,
   collectionTitle: string,
 ): string {
@@ -196,13 +122,13 @@ function renderCategoryRow(
     folioEscapeHtml(collectionTitle + "分类归档") +
     '"><ul class="folio-archive-row__list">' +
     '<li><a class="folio-archive-chip" href="' +
-    folioEscapeHtml(href(context.base, collectionPath)) +
+    folioEscapeHtml(folioStaticHref(context.base, collectionPath, "route")) +
     '" aria-current="true">全部</a></li>' +
     groups
       .map(
         (group) =>
           '<li><a class="folio-archive-chip" href="' +
-          folioEscapeHtml(href(context.base, siteArchivePath(collectionPath, "category", group.slug))) +
+          folioEscapeHtml(folioStaticHref(context.base, folioArticleArchiveRoutePath(collectionPath, "category", group.slug), "route")) +
           '">' +
           folioEscapeHtml(group.title) +
           "</a></li>",
@@ -214,7 +140,7 @@ function renderCategoryRow(
 
 function renderCollection(
   context: FolioStaticBuildContext,
-  archive: SiteArchiveModel,
+  archive: FolioArticleArchiveModel,
   path: string,
   title: string,
   description: string,
@@ -244,10 +170,17 @@ function renderCollection(
   );
 }
 
+function siteArchiveDescription(
+  collection: FolioCollectionIndex,
+  group: FolioArticleArchiveGroup,
+): string {
+  return `${collection.title} · ${group.kind === "category" ? "分类" : "标签"}归档，共 ${group.docs.length} 篇文章。`;
+}
+
 function renderArchivePage(
   context: FolioStaticBuildContext,
-  archive: SiteArchiveModel,
-  route: SiteArchiveModel["routes"][number],
+  archive: FolioArticleArchiveModel,
+  route: FolioArticleArchiveModel["routes"][number],
 ): string {
   const { collection, group } = route;
   const category = group.kind === "category";
@@ -265,7 +198,7 @@ function renderArchivePage(
       collection.title + " · " + (category ? "分类" : "标签") + "归档 · 共 " + group.docs.length + " 篇文章",
     ) +
     '</p><a class="folio-archive-back" href="' +
-    folioEscapeHtml(href(context.base, collection.path)) +
+    folioEscapeHtml(folioStaticHref(context.base, collection.path, "route")) +
     '">返回' +
     folioEscapeHtml(collection.title) +
     ' <span aria-hidden="true">↗</span></a></header>' +
@@ -278,11 +211,7 @@ export function buildFolioSiteStaticRoutes(
   context: FolioStaticBuildContext,
 ): FolioStaticRoute[] {
   assertNoFolioCollectionConflicts(context.docs, context.config);
-  const archive = buildSiteArchiveModel(
-    context.config,
-    context.docs,
-    (path) => href(context.base, path),
-  );
+  const archive = buildFolioArticleArchiveModel(context.docs, context.config);
 
   return [
     {

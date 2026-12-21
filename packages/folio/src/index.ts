@@ -1,3 +1,4 @@
+export { folioNavHref, folioStaticHref } from "./core/paths";
 export type { FolioReaderAttributes, FolioReaderBodyOptions, FolioReaderOptions } from "./core/article-reader";
 export { FolioApp } from "./app";
 export { FolioArticleReader } from "./ui/article-reader";
@@ -58,6 +59,8 @@ export type {
 } from "./core/pwa-update";
 export { normalizeFolioCollectionPath, selectFolioCollectionDocs, folioCollectionIndexes, assertNoFolioCollectionConflicts } from "./core/collection-index";
 export type { FolioCollectionIndex } from "./core/collection-index";
+export { buildFolioArticleArchiveModel, folioArticleArchiveRoutePath } from "./core/archive-routes";
+export type { FolioArticleArchiveModel, FolioArticleArchiveCollection, FolioArticleArchiveRoute } from "./core/archive-routes";
 // FOL-040: Article category/tag archives are pure Core data. The index builder
 // groups the caller's own FolioDoc[]; archive page rendering stays in the
 // Build/UI layers.
@@ -76,7 +79,6 @@ export { resolveFolioHome } from "./core/home";
 export { resolveFolioAppearance, resolveFolioCodePalette } from "./core/appearance";
 export type { FolioResolvedAppearance } from "./core/appearance";
 export {
-  folioNavHref,
   isFolioNavItemActive,
   groupEntries,
   resolveFolioNavigation,
