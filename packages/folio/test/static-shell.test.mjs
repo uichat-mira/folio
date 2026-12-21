@@ -102,7 +102,9 @@ test("share honors cancellation, native failure, clipboard result and legacy cle
   assert.equal(await shareFolioPage(data), "failed");
   delete nav.clipboard;
   let removed = 0;
+  let restored = 0;
   globalThis.document = {
+    activeElement: { focus() { restored++; } },
     body: { append() {} }, execCommand: () => false,
     createElement: () => ({ style: {}, select() {}, remove() { removed++; } }),
   };
@@ -110,4 +112,5 @@ test("share honors cancellation, native failure, clipboard result and legacy cle
   globalThis.document.execCommand = () => true;
   assert.equal(await shareFolioPage(data), "copied");
   assert.equal(removed, 2);
+  assert.equal(restored, 2);
 });

@@ -24,7 +24,9 @@ export async function shareFolioPage({ title, text, url = window.location.href }
         if (!document.execCommand("copy")) return "failed";
       } finally {
         input.remove();
-        if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+        if (previous && "focus" in previous && typeof previous.focus === "function") {
+          previous.focus({ preventScroll: true });
+        }
       }
     }
     return "copied";
