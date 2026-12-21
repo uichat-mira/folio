@@ -873,3 +873,40 @@ The consumer builds both / and /library/ with `pagefind --site <output>`.
 Its browser assertions require zero Pagefind requests before a query and one
 additional fragment for each one-hit page. Without the CLI the isolated build
 and custom-source interactions still work. Without Chrome browser tests are skipped.
+
+## Migrating a 0.5 host to the 0.6 candidate
+
+Existing React sites can keep `FolioApp`, `docs`, `config`, `basePath` and
+`@uichat-mira/folio/styles.css`. Existing static builds can keep
+`folio({ config, staticRoutes: true })`. The new exports require a package
+containing the candidate changes. Installing the older registry release with
+the same manifest version does not add them.
+
+| Concern | Static publication | React portal |
+| --- | --- | --- |
+| Page ownership | Compose the static header, entry list, article reader and footer from `@uichat-mira/folio/vite` at build time. Put the reader inside one host main. | Keep the built-in document routes. Add consumer pages via `slots.pages` and use `FolioEntryList` and `FolioArticleReader` from the package root. |
+| Routing | Give the build its deployment base and pass site-relative links. Preserve a directory link's trailing slash in configured navigation. | Set `basePath` once from Vite's base. Use route paths without this prefix and configure the host's SPA fallback for direct requests. |
+| Reading | Use `as: "article"` and `bodyAttributes` to mark extractable prose separately from credits and recommendations. | Use `as="article"` inside an existing main. Keep the default reader element when it owns the landmark. |
+| Presentation | Wrap in `.folio-scope`, import tokens first, then just the required component styles. | Retain the aggregate sheet for an application that owns the page. |
+| Interaction | Import appearance and header enhancement from the public `/shell` entry and search from `/search`. Keep a real link for no-script navigation. | Keep the existing app controls. A custom search source can opt into the same dialog. |
+
+Migrate one page first. Check site-relative links from both list and header
+under the deployment prefix with scripts disabled. Retain the site's own
+measured images and pass `imageMetadata` on the corresponding routes before
+removing any HTML rewriting. Verify the generated tags before shipping.
+
+The [two-host fixture](../packages/folio/scripts/fixtures/vite-consumer/hosts.mjs)
+runs through the existing tarball consumer. Each base gets independent Vite
+builds and one shared preview origin. The static example loads a small titles
+file on demand. The separate search test exercises Pagefind. The React example
+uses client routing within the portal. Neither fixture imports repository
+source. See [static enhancement](../packages/folio/scripts/fixtures/vite-consumer/src/library.ts)
+and [React composition](../packages/folio/scripts/fixtures/vite-consumer/src/portal.tsx).
+
+Run `npm ci --no-audit --no-fund` then `npm run release:check`. Set
+`FOLIO_CHROME_BIN` for browser interactions and `FOLIO_PAGEFIND_BIN` for the
+optional real index. The browser test intercepts only the native share handoff
+and checks its title, URL and UI feedback. Without Chrome, builds, public
+types and emitted HTML are still checked. The host logs report minified,
+uncompressed CSS, entry JavaScript and all emitted JavaScript including lazy
+chunks. They exclude the browser driver and do not measure network transfers.

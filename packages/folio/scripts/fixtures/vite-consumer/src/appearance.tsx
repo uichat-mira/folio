@@ -1,3 +1,4 @@
+import { checkHosts } from "./check-hosts";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { MemoryRouter } from "react-router-dom";
@@ -148,6 +149,8 @@ async function run() {
     }
     check(progress.textContent === "PASS", "search " + progress.textContent);
   }
+  output.textContent = "integrated hosts";
+  await checkHosts(frame);
   frame.setAttribute("sandbox", "allow-same-origin");
   for (const [base, width] of [["/", 390], ["/", 1280], ["/library/", 390], ["/library/", 1280]] as const) {
     output.textContent = "reader " + base + " at " + width;

@@ -602,12 +602,15 @@ Use side-effect imports in the order above, skipping unused entries. Each public
 Render at build time with the same navigation, collection documents and
 structured footer as React. Pass a route without the deployment base.
 The returned HTML uses native links and disclosures, including on mobile.
+For a directory index such as `notes/index.html`, specify `href: "/notes/"`.
+The static header preserves explicit trailing slashes in top-level and child
+links. Current-page detection treats both spellings as the same route.
 
 ```ts
 import { renderFolioStaticHeader, renderFolioStaticFooter } from "@uichat-mira/folio/vite";
 
 const site = {
-  config: { title: "Notes", description: "Essays", navigation: [{ label: "Read", href: "/notes" }] },
+  config: { title: "Notes", description: "Essays", navigation: [{ label: "Read", href: "/notes/" }] },
   base: "/journal/",
 };
 const header = renderFolioStaticHeader(site, { pathname: "/notes" });

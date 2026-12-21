@@ -43,6 +43,7 @@ const config = {
 await build(config);
 // Serve both independently built pages in one browser, with separate DOMs.
 cpSync("dist-search", "dist-appearance", { recursive: true });
+cpSync("dist-hosts", "dist-appearance", { recursive: true });
 cpSync("dist-list", "dist-appearance", { recursive: true });
 cpSync("dist-reader", "dist-appearance", { recursive: true });
 cpSync("dist-shell", "dist-appearance/shell", { recursive: true });

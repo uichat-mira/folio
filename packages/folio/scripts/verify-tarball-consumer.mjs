@@ -271,9 +271,9 @@ try {
     log,
   });
 
-  for (const fixture of ["shell", "reader", "list", "search"]) {
-    const result = assertStep("static " + fixture, spawnSync(process.execPath, [fixture + ".mjs"], {
-      cwd: viteConsumer.appDir, encoding: "utf8", timeout: 120_000,
+  for (const fixture of ["shell", "reader", "list", "search", "hosts"]) {
+    const result = assertStep("consumer fixture " + fixture, spawnSync(process.execPath, [fixture + ".mjs"], {
+      cwd: viteConsumer.appDir, encoding: "utf8", timeout: fixture === "hosts" ? 300_000 : 120_000,
     }));
     log(result.stdout.trim());
   }
@@ -282,7 +282,7 @@ try {
     assertStep("appearance browser", spawnSync(process.execPath, ["appearance.mjs"], {
       cwd: viteConsumer.appDir, encoding: "utf8", timeout: 180_000,
     }));
-    log("[appearance] Chrome passed standalone and App theme lifecycle, Markdown, Mermaid, both home templates, mobile shell, script-free readers author link hit targets and search interactions");
+    log("[appearance] Chrome passed standalone and App theme lifecycle, Markdown, Mermaid, both home templates, mobile shell, script-free readers, author links, search and integrated static/React hosts at / and /library/");
   }
 
   verifyStaticConsumer({
