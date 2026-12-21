@@ -1,3 +1,4 @@
+export type { FolioReaderAttributes, FolioReaderBodyOptions, FolioReaderOptions } from "./core/article-reader";
 // Public `@uichat-mira/folio/vite` entry and one of the two tsup inputs.
 //
 // The implementation lives in src/build/vite-adapter.ts (Build/Adapter layer).

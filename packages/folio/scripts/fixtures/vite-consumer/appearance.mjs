@@ -13,6 +13,7 @@ const config = {
 };
 await build(config);
 // Serve both independently built pages in one browser, with separate DOMs.
+cpSync("dist-reader", "dist-appearance", { recursive: true });
 cpSync("dist-shell", "dist-appearance/shell", { recursive: true });
 const server = await preview({ ...config, preview: { host: "127.0.0.1", port: 0 } });
 const profile = mkdtempSync(join(tmpdir(), "folio-appearance-"));

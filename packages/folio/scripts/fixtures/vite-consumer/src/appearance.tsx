@@ -129,6 +129,40 @@ async function run() {
   });
   const result = frame.contentDocument?.querySelector("output")?.textContent;
   check(result === "PASS", result ?? "missing shell result");
+  frame.setAttribute("sandbox", "allow-same-origin");
+  for (const [base, width] of [["/", 390], ["/", 1280], ["/library/", 390], ["/library/", 1280]] as const) {
+    output.textContent = "reader " + base + " at " + width;
+    frame.width = String(width);
+    await new Promise<void>(resolve => {
+      frame.onload = () => resolve();
+      frame.src = base + "essay.html";
+    });
+    const page = frame.contentDocument!;
+    const body = page.querySelector<HTMLElement>("[data-article-body]")!;
+    check(page.querySelectorAll("main").length === 1 && page.querySelectorAll("h1").length === 1, "landmarks");
+    check(body.offsetWidth && body.getAttribute("aria-label") === 'Text & "notes"', "body marker");
+    check(body.innerText.includes("Third paragraph.") && !/Issue 15|Guest author|Recommended|本页目录/.test(body.innerText), "body extraction");
+    check(page.querySelector("address")?.innerText === "Guest author", "byline");
+    const details = page.querySelector("details")!;
+    const summary = details.querySelector("summary")!;
+    const desktop = page.querySelector<HTMLElement>(".folio-article-layout > .folio-toc")!;
+    if (width === 390) {
+      check(!details.open && summary.offsetWidth && summary.innerText === "On this page" && !desktop.offsetWidth, "collapsed");
+      summary.click();
+      check(details.open && details.querySelector("nav")!.offsetWidth, "expanded");
+    } else {
+      check(!summary.offsetWidth && desktop.offsetWidth, "desktop rail");
+    }
+    for (const link of page.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+      check(page.getElementById(decodeURIComponent(link.hash.slice(1))), "missing target " + link.hash);
+    }
+    const rail = width === 390 ? details : desktop;
+    for (const id of ["prose", "old-section"]) {
+      (id === "prose" ? page : rail).querySelector<HTMLAnchorElement>('a[href="#' + id + '"]')!.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+      check(page.querySelector(":target")?.id === id, "jump " + id);
+    }
+  }
   output.textContent = "PASS";
 }
 run().catch(error => { output.textContent = String(error); });

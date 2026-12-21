@@ -1,3 +1,4 @@
+import { articleLayout, readerBody, type FolioReaderOptions, type FolioReaderBodyOptions } from "./core/article-reader";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { buildFolioNavigationTree, getFolioNavigationNeighbors } from "./core/navigation-tree";
@@ -531,11 +532,15 @@ export function renderFolioStaticDocumentBody(
   doc: FolioDoc,
   markdownHtml = renderFolioMarkdown(doc.body, { removeH1: true }),
   metadataHtml = renderFolioStaticDocMeta(doc),
+  options: FolioReaderBodyOptions = {},
 ): string {
+  const { bodyAs, attributes } = readerBody(options);
+  const markers = Object.entries(attributes)
+    .map(([key, value]) => ` ${key}="${folioEscapeHtml(value)}"`).join("");
   return '<h1>' + folioEscapeHtml(doc.title) + '</h1>' +
     (doc.description ? '<p class="folio-lede">' + folioEscapeHtml(doc.description) + '</p>' : '') +
     metadataHtml +
-    '<article class="folio-markdown">' + markdownHtml + '</article>';
+    `<${bodyAs} class="folio-markdown"${markers}>${markdownHtml}</${bodyAs}>`;
 }
 
 function renderStaticDocShell(
@@ -992,14 +997,12 @@ export function renderFolioStaticHome(context: FolioStaticBuildContext): string 
     : renderPortalStaticHome(context, model);
 }
 
-export type FolioStaticArticleReaderOptions = {
+export type FolioStaticArticleReaderOptions = FolioReaderOptions & {
   /** Rendered, trusted content from the consuming site. */
   beforeTitleHtml?: string;
   metadataHtml?: string;
   markdownHtml?: string;
   footerHtml?: string;
-  mobileTocTitle?: string;
-  desktopTocTitle?: string;
 };
 
 /** Static counterpart of FolioArticleReader; custom HTML is not sanitized. */
@@ -1007,15 +1010,17 @@ export function renderFolioStaticArticleReader(
   doc: FolioDoc,
   options: FolioStaticArticleReaderOptions = {},
 ): string {
-  const hasOutline = doc.headings.length > 0;
-  const article = '<main class="folio-doc-page' +
+  const { as, bodyAs, hasOutline, mobileTocSummary } = articleLayout(options, doc.headings.length);
+  const article = `<${as} class="folio-doc-page` +
     (hasOutline ? ' folio-article-main' : '') + '">' +
     (options.beforeTitleHtml ?? '') +
-    renderFolioStaticDocumentBody(doc, options.markdownHtml, options.metadataHtml) +
-    (options.footerHtml ?? '') + '</main>';
+    renderFolioStaticDocumentBody(doc, options.markdownHtml, options.metadataHtml, {
+      bodyAs, bodyAttributes: options.bodyAttributes,
+    }) +
+    (options.footerHtml ?? '') + `</${as}>`;
   if (!hasOutline) return article;
   return '<div class="folio-article-layout">' +
-    '<details class="folio-article-mobile-toc"><summary>本页目录</summary>' +
+    `<details class="folio-article-mobile-toc"><summary>${folioEscapeHtml(mobileTocSummary)}</summary>` +
     renderFolioStaticToc(doc.headings, { title: options.mobileTocTitle }) +
     '</details>' + article +
     renderFolioStaticToc(doc.headings, { title: options.desktopTocTitle }) +

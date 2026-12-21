@@ -1,3 +1,4 @@
+export type { FolioReaderAttributes, FolioReaderBodyOptions, FolioReaderOptions } from "./core/article-reader";
 export { FolioApp } from "./app";
 export { FolioArticleReader } from "./ui/article-reader";
 export type { FolioArticleReaderProps } from "./ui/article-reader";

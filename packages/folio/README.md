@@ -438,6 +438,47 @@ Each neighbor needs only a site-relative `path` and a `title`; Folio adds the
 deployment base and escapes text. Passing `pageNeighbors: {}` disables automatic
 pagination, while omitting it preserves the existing document ordering.
 
+### Embed an article in a host page (0.6.0 candidate)
+
+The host owns the skip link and main landmark. Use the whole-site stylesheet
+or include tokens, Markdown and reader CSS in that order inside a Folio scope.
+
+```ts
+import { renderFolioStaticArticleReader } from "@uichat-mira/folio/vite";
+import type { FolioDoc } from "@uichat-mira/folio";
+
+export function page(doc: FolioDoc) {
+  const reader = renderFolioStaticArticleReader(doc, {
+    as: "article",
+    bodyAttributes: { id: "prose", "data-article-body": "" },
+    beforeTitleHtml: "<span>Issue 15</span>",
+    metadataHtml: "<address>Guest author</address>",
+    mobileTocSummary: "In this essay",
+    footerHtml: "<footer>Further reading</footer>",
+  });
+  return '<a href="#prose">Skip to text</a><main id="main" class="folio-scope">' + reader + '</main>';
+}
+```
+
+Extract only `[data-article-body]` to exclude the H1, lede, byline, outline and
+footer. The default is still `main` around an `article` body. Setting `as` to
+`article` defaults the body to `div`. Other root choices are `section` and
+`div`. Use `bodyAs` to select `article`, `section` or `div` explicitly.
+`bodyAttributes` accepts string values for `id`, lowercase `data-*` and
+`aria-*` markers. Names are checked and values escaped.
+
+Use `toc: false` to suppress both outlines. An empty heading list omits them
+automatically. The mobile summary is independent of `mobileTocTitle` and
+`desktopTocTitle`. The default renderer removes Markdown H1 lines. All HTML
+slots are trusted, including `markdownHtml`. Supply prepared body HTML without
+a duplicate title and retain heading IDs matching `doc.headings`.
+
+React's `FolioArticleReader` takes the same layout options alongside
+`beforeTitle`, `metadata`, children and `footer`. Custom children remain
+unwrapped in legacy calls. A body element or marker opts into a wrapper.
+Standalone `renderFolioStaticDocumentBody` also accepts the body options as
+its fourth argument.
+
 ## Path-derived project hierarchy
 
 Project content can follow a folder convention without a separate navigation

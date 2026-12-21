@@ -12,12 +12,14 @@ import {
 let mermaidRenderSequence = 0;
 
 export type FolioMarkdownProps = {
+  as?: "article" | "section" | "div";
   source: string;
   options?: FolioMarkdownRenderOptions;
   className?: string;
 } & Omit<HTMLAttributes<HTMLElement>, "children" | "dangerouslySetInnerHTML">;
 
 export function FolioMarkdown({
+  as: Body = "article",
   source,
   options,
   className = "folio-markdown",
@@ -134,12 +136,12 @@ export function FolioMarkdown({
       cancelled = true;
       observer.disconnect();
     };
-  }, [html]);
+  }, [html, Body]);
 
   return (
-    <article
+    <Body
       {...props}
-      ref={containerRef}
+      ref={node => { containerRef.current = node; }}
       className={className}
       dangerouslySetInnerHTML={{ __html: html }}
     />
